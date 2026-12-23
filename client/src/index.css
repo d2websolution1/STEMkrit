@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
+    background-color: #F6F7FB;
+    color: #16163B;
+  }
+}
+
+.hero-gradient {
+  background: radial-gradient(circle at 80% 35%, rgba(137, 102, 255, 0.22) 0%, rgba(229, 222, 255, 0.45) 40%, #F8F9FC 75%);
+}
+
+.store-banner-gradient {
+  background: linear-gradient(90deg, #4F35D6 0%, #6E50F6 55%, #8966FF 100%);
+}
+
+.student-banner-gradient {
+  background: linear-gradient(100deg, #4F35D6 0%, #6B4DF5 60%, #8A6BFF 100%);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

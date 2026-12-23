@@ -1,0 +1,603 @@
+import bcrypt from 'bcryptjs';
+import User from '../models/User.js';
+import Course from '../models/Course.js';
+import Product from '../models/Product.js';
+import Location from '../models/Location.js';
+import Lab from '../models/Lab.js';
+import Order from '../models/Order.js';
+import Certificate from '../models/Certificate.js';
+import Enquiry from '../models/Enquiry.js';
+
+const SAMPLE_VIDEOS = [
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4',
+];
+
+const PRODUCT_NAMES = [
+  ['STEMkrit Smart Rover Robotics Kit', 'Robotics Kits', 1999, 2499, 'Bestseller'],
+  ['Arduino Uno R3 Ultimate Starter Kit', 'Microcontrollers & IoT', 1499, 1899, 'Popular'],
+  ['4-Channel Line Follower Robot Kit', 'Robotics Kits', 1299, 1599, ''],
+  ['ESP32 Wi-Fi & Bluetooth IoT Dev Board', 'Microcontrollers & IoT', 649, 899, 'New'],
+  ['STEMkrit Mini Quadcopter Drone Kit', 'Drones & Aeromodelling', 3499, 4299, 'Hot'],
+  ['3D Printing Pen with 12 PLA Filaments', '3D Printing & Prototyping', 1799, 2299, ''],
+  ['Ultrasonic Obstacle Avoidance Car Kit', 'Robotics Kits', 1599, 1999, ''],
+  ['Raspberry Pi 5 8GB Coding Bundle', 'Microcontrollers & IoT', 7999, 8999, 'Pro'],
+  ['Solar Powered Science Explorer Kit', 'Science & STEM Kits', 899, 1199, 'Eco'],
+  ['37-in-1 Ultimate Sensor Module Pack', 'Sensors & Modules', 1199, 1499, 'Bestseller'],
+  ['AI & Machine Learning Handbook for Youth', 'AI & Coding Books', 499, 699, ''],
+  ['Python Programming Workbook (Vol 1)', 'AI & Coding Books', 399, 550, ''],
+  ['6-DOF Robotic Arm Assembly Kit', 'Robotics Kits', 4499, 5499, 'Pro'],
+  ['Bionic Hand Servo Control Kit', 'Robotics Kits', 2799, 3299, ''],
+  ['NodeMCU ESP8266 Smart Home Kit', 'Microcontrollers & IoT', 1099, 1399, ''],
+  ['Soldering Iron Station & Multimeter Kit', 'Lab Equipment', 1399, 1799, ''],
+  ['Breadboard & 400 Jumper Wires Combo', 'Sensors & Modules', 349, 499, ''],
+  ['FPV Micro Racing Drone Frame & Motors', 'Drones & Aeromodelling', 2999, 3699, ''],
+  ['Brushless Gimbal & Flight Controller Set', 'Drones & Aeromodelling', 4999, 5999, ''],
+  ['Desktop 3D Printer PLA Filament (1kg)', '3D Printing & Prototyping', 899, 1199, ''],
+  ['Resin Prototyping Starter Bottle (500ml)', '3D Printing & Prototyping', 1299, 1599, ''],
+  ['Magnetism & Electromagnetics Lab Box', 'Science & STEM Kits', 799, 999, ''],
+  ['Chemistry Crystal & Volcano Lab Kit', 'Science & STEM Kits', 699, 899, ''],
+  ['Optical Microscope 1200x Student Edition', 'Lab Equipment', 2499, 2999, ''],
+  ['Digital Oscilloscope Pocket Edition', 'Lab Equipment', 3299, 3999, 'Pro'],
+  ['DHT22 Temperature & Humidity Sensor Pack', 'Sensors & Modules', 299, 399, ''],
+  ['RFID RC522 Smart Access Card Module', 'Sensors & Modules', 249, 349, ''],
+  ['MPU6050 6-Axis Gyroscope Accelerometer', 'Sensors & Modules', 229, 299, ''],
+  ['LIDAR Distance & Mapping Sensor', 'Sensors & Modules', 3899, 4599, 'Pro'],
+  ['React & MERN Stack Full-Stack Guide', 'AI & Coding Books', 599, 799, 'Bestseller'],
+  ['Data Science with Python & Pandas Book', 'AI & Coding Books', 549, 749, ''],
+  ['Robotics & Mechatronics Lab Manual', 'AI & Coding Books', 449, 599, ''],
+  ['Bluetooth Controlled Soccer Bot Kit', 'Robotics Kits', 2199, 2699, ''],
+  ['Voice Controlled AI Assistant DIY Kit', 'Microcontrollers & IoT', 2599, 3199, 'New'],
+  ['Smart Irrigation & Soil Moisture IoT Kit', 'Microcontrollers & IoT', 1199, 1499, 'Eco'],
+  ['Hydraulic Excavator Wooden STEM Model', 'Science & STEM Kits', 599, 799, ''],
+  ['Wind Turbine Renewable Energy Kit', 'Science & STEM Kits', 749, 999, ''],
+  ['Glider & Aerodynamics Workshop Pack', 'Drones & Aeromodelling', 899, 1199, ''],
+  ['LiPo 3S 2200mAh Battery & Smart Charger', 'Drones & Aeromodelling', 1699, 2099, ''],
+  ['Laser Cut Acrylic Robot Chassis Set', '3D Printing & Prototyping', 499, 699, ''],
+  ['CNC & 3D CAD Design Workbook', '3D Printing & Prototyping', 449, 599, ''],
+  ['ATL Tinkering Lab Complete Bench Kit', 'Lab Equipment', 9999, 11999, 'Institutional'],
+  ['ICT Smart Classroom Coding Headset', 'Lab Equipment', 1299, 1699, ''],
+  ['Servo Motor SG90 Pack of 6', 'Sensors & Modules', 549, 699, ''],
+  ['OLED 0.96" I2C Display Module Pack', 'Sensors & Modules', 399, 499, ''],
+  ['Sumo Battle Bot Heavy Duty Kit', 'Robotics Kits', 3199, 3899, 'Hot'],
+  ['Gesture Controlled Robotic Car Kit', 'Robotics Kits', 1899, 2399, ''],
+  ['Micro:bit V2 Classroom Coding Kit', 'Microcontrollers & IoT', 2299, 2799, ''],
+  ['Periscope & Optics Science Experiment Kit', 'Science & STEM Kits', 549, 699, ''],
+  ['Precision Screwdriver & Electronics Toolset', 'Lab Equipment', 799, 999, ''],
+];
+
+export async function seedDatabase() {
+  const existingUsers = await User.countDocuments();
+  if (existingUsers > 0) {
+    return;
+  }
+
+  console.log('Seeding STEMkrit database with initial data...');
+
+  const adminPass = await bcrypt.hash('admin123', 10);
+  const studentPass = await bcrypt.hash('student123', 10);
+
+  const locations = await Location.insertMany([
+    {
+      city: 'Noida',
+      state: 'Uttar Pradesh',
+      address: 'Plot 42, Sector 62, Institutional Area, Noida, UP 201309',
+      phone: '+91 98110 45101',
+      email: 'noida@stemkrit.com',
+      labsAvailable: ['ATL Lab', 'ICT Lab', 'STEAM Lab'],
+      studentsCount: 3450,
+      centerHead: 'Dr. Vikram Mehta',
+      image: 'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=800&q=80',
+    },
+    {
+      city: 'Gurugram',
+      state: 'Haryana',
+      address: 'Tower B, DLF Cyber Hub Annex, Sector 24, Gurugram, HR 122002',
+      phone: '+91 98110 45102',
+      email: 'gurugram@stemkrit.com',
+      labsAvailable: ['ATL Lab', 'ICT Lab', 'STEAM Lab'],
+      studentsCount: 2890,
+      centerHead: 'Prof. Ananya Iyer',
+      image: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=800&q=80',
+    },
+    {
+      city: 'Delhi',
+      state: 'Delhi NCR',
+      address: '18, Rajendra Place, Knowledge Park, New Delhi 110008',
+      phone: '+91 98110 45103',
+      email: 'delhi@stemkrit.com',
+      labsAvailable: ['ATL Lab', 'ICT Lab', 'STEAM Lab'],
+      studentsCount: 3920,
+      centerHead: 'Er. Rajeshwar Kapoor',
+      image: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80',
+    },
+    {
+      city: 'Lucknow',
+      state: 'Uttar Pradesh',
+      address: 'Cyber Heights, Vibhuti Khand, Gomti Nagar, Lucknow, UP 226010',
+      phone: '+91 98110 45104',
+      email: 'lucknow@stemkrit.com',
+      labsAvailable: ['ATL Lab', 'ICT Lab', 'STEAM Lab'],
+      studentsCount: 2220,
+      centerHead: 'Ms. Priya Deshmukh',
+      image: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=800&q=80',
+    },
+  ]);
+
+  await Lab.insertMany([
+    {
+      name: 'ATL Lab',
+      subtitle: 'Atal Tinkering Lab',
+      type: 'ATL',
+      description:
+        'Hands-on innovation workspace equipped with 3D printers, robotics workbenches, IoT kits, and rapid prototyping tools aligned with NITI Aayog ATL standards.',
+      equipment: ['3D Printers (FDM)', 'Arduino & Raspberry Pi Stations', 'Soldering & PCB Workbench', 'Laser Cutter'],
+      capacity: 40,
+      centers: ['Noida', 'Gurugram', 'Delhi', 'Lucknow'],
+      image: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80',
+    },
+    {
+      name: 'ICT Lab',
+      subtitle: 'Digital Learning',
+      type: 'ICT',
+      description:
+        'High-speed computing and software engineering lab featuring modern workstations, AI/ML sandboxes, and interactive smart boards for coding mastery.',
+      equipment: ['40 High-Spec Coding Workstations', 'Interactive 4K Smart Board', 'Cloud AI Sandbox', 'Gigabit Fiber'],
+      capacity: 45,
+      centers: ['Noida', 'Gurugram', 'Delhi', 'Lucknow'],
+      image: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=800&q=80',
+    },
+    {
+      name: 'STEAM Lab',
+      subtitle: 'Innovate & Create',
+      type: 'STEAM',
+      description:
+        'Multidisciplinary Science, Technology, Engineering, Arts, and Mathematics studio encouraging collaborative design thinking and real-world problem solving.',
+      equipment: ['Drone & Aeromodelling Bay', 'Digital Design Tablets', 'Optics & Physics Apparatus', 'Modular Robotics Arena'],
+      capacity: 35,
+      centers: ['Noida', 'Gurugram', 'Delhi', 'Lucknow'],
+      image: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=800&q=80',
+    },
+  ]);
+
+  const courses = await Course.insertMany([
+    {
+      title: 'React JS Complete Course',
+      slug: 'react-js-complete-course',
+      subtitle: 'Master Modern Frontend with React 18, Hooks, Context & Next.js',
+      description:
+        'Build production-grade web applications from scratch. Covers React fundamentals, custom hooks, state management, Tailwind CSS, REST APIs, and deployment.',
+      category: 'Web Development',
+      level: 'Beginner',
+      price: 499,
+      originalPrice: 1999,
+      thumbnail: 'https://images.unsplash.com/photo-1633356122544-f134324a6cee?auto=format&fit=crop&w=800&q=80',
+      instructorName: 'Arjun Verma',
+      instructorTitle: 'Lead Full-Stack Mentor',
+      duration: '10 Weeks',
+      rating: 4.9,
+      enrollmentsCount: 12500,
+      isFeatured: true,
+      highlights: ['24 HD Video Lectures', '5 Real-World Projects', 'Certificate of Completion', 'Mentor Q&A Support'],
+      modules: [
+        {
+          title: 'Module 1: React Fundamentals & JSX',
+          lessons: [
+            { title: 'Introduction to React & Virtual DOM', duration: '12:40', videoUrl: SAMPLE_VIDEOS[0], isFreePreview: true },
+            { title: 'Components, Props & JSX Deep Dive', duration: '18:15', videoUrl: SAMPLE_VIDEOS[1] },
+          ],
+        },
+        {
+          title: 'Module 2: Hooks & State Management',
+          lessons: [
+            { title: 'Mastering useState & useEffect', duration: '21:10', videoUrl: SAMPLE_VIDEOS[2] },
+            { title: 'Building a Full MERN E-Commerce UI', duration: '26:45', videoUrl: SAMPLE_VIDEOS[3] },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Python for Beginners',
+      slug: 'python-for-beginners',
+      subtitle: 'Learn Python Programming, Automation & Data Foundations',
+      description:
+        'A hands-on introduction to Python for students and aspiring engineers. Learn variables, loops, functions, OOP, file handling, and mini-projects.',
+      category: 'Data Science',
+      level: 'Beginner',
+      price: 799,
+      originalPrice: 2499,
+      thumbnail: 'https://images.unsplash.com/photo-1526379095098-d400fd0bf935?auto=format&fit=crop&w=800&q=80',
+      instructorName: 'Dr. Vikram Mehta',
+      instructorTitle: 'Data Science Director',
+      duration: '8 Weeks',
+      rating: 4.8,
+      enrollmentsCount: 8400,
+      isFeatured: true,
+      highlights: ['20 HD Video Lectures', '10 Coding Challenges', 'Jupyter Notebooks Included', 'Verified Certificate'],
+      modules: [
+        {
+          title: 'Module 1: Python Basics',
+          lessons: [
+            { title: 'Setting Up Python & First Script', duration: '10:30', videoUrl: SAMPLE_VIDEOS[0], isFreePreview: true },
+            { title: 'Control Flow, Loops & Functions', duration: '19:20', videoUrl: SAMPLE_VIDEOS[1] },
+          ],
+        },
+        {
+          title: 'Module 2: Data Structures & Projects',
+          lessons: [
+            { title: 'Lists, Dictionaries & File I/O', duration: '16:50', videoUrl: SAMPLE_VIDEOS[2] },
+            { title: 'Building an Automated Quiz App', duration: '22:10', videoUrl: SAMPLE_VIDEOS[3] },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Robotics & Arduino Mastery',
+      slug: 'robotics-arduino-mastery',
+      subtitle: 'Design, Wire & Program Autonomous Robots in Our ATL Lab',
+      description:
+        'Go from blinking an LED to building Bluetooth-controlled rovers and obstacle-avoiding robots using Arduino Uno, ultrasonic sensors, and motor drivers.',
+      category: 'Robotics & IoT',
+      level: 'Beginner',
+      price: 1299,
+      originalPrice: 2999,
+      thumbnail: 'https://images.unsplash.com/photo-1561557944-6e7860d1a7eb?auto=format&fit=crop&w=800&q=80',
+      instructorName: 'Er. Rajeshwar Kapoor',
+      instructorTitle: 'ATL Robotics Lead',
+      duration: '12 Weeks',
+      rating: 4.9,
+      enrollmentsCount: 6200,
+      isFeatured: true,
+      highlights: ['ATL Lab Guided Sessions', 'Circuit Simulation Files', 'Hardware Kit Compatible', 'Competition Prep'],
+      modules: [
+        {
+          title: 'Module 1: Electronics & Arduino',
+          lessons: [
+            { title: 'Understanding Breadboards & Sensors', duration: '14:20', videoUrl: SAMPLE_VIDEOS[0], isFreePreview: true },
+            { title: 'Programming Ultrasonic & IR Sensors', duration: '20:40', videoUrl: SAMPLE_VIDEOS[1] },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'AI & Machine Learning Bootcamp',
+      slug: 'ai-machine-learning-bootcamp',
+      subtitle: 'Build Neural Networks, Computer Vision & GenAI Projects',
+      description:
+        'Learn supervised & unsupervised learning, scikit-learn, TensorFlow basics, and build real-time image classification models.',
+      category: 'AI & Machine Learning',
+      level: 'Intermediate',
+      price: 1499,
+      originalPrice: 3999,
+      thumbnail: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=800&q=80',
+      instructorName: 'Prof. Ananya Iyer',
+      instructorTitle: 'AI Research Mentor',
+      duration: '10 Weeks',
+      rating: 4.9,
+      enrollmentsCount: 5100,
+      isFeatured: true,
+      highlights: ['Real AI Capstone Project', 'Python & Colab Labs', 'Industry Case Studies', 'Certificate Included'],
+      modules: [
+        {
+          title: 'Module 1: Foundations of AI',
+          lessons: [
+            { title: 'How Machines Learn: Intuition & Math', duration: '15:10', videoUrl: SAMPLE_VIDEOS[2], isFreePreview: true },
+            { title: 'Linear Regression & Classification', duration: '24:00', videoUrl: SAMPLE_VIDEOS[3] },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Digital Marketing & Growth Strategy',
+      slug: 'digital-marketing-growth-strategy',
+      subtitle: 'Master SEO, Social Media, Performance Ads & Analytics',
+      description:
+        'Complete practical guide to digital branding, Google Ads, Meta Ads, content strategy, and conversion optimization for modern creators and startups.',
+      category: 'Digital Marketing',
+      level: 'Beginner',
+      price: 699,
+      originalPrice: 1799,
+      thumbnail: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80',
+      instructorName: 'Ms. Priya Deshmukh',
+      instructorTitle: 'Growth & Marketing Lead',
+      duration: '6 Weeks',
+      rating: 4.7,
+      enrollmentsCount: 4300,
+      isFeatured: true,
+      highlights: ['Live Campaign Walkthroughs', 'SEO Audit Templates', 'Analytics Mastery', 'Verified Certificate'],
+      modules: [
+        {
+          title: 'Module 1: Digital Strategy & SEO',
+          lessons: [
+            { title: 'Keyword Research & On-Page SEO', duration: '14:45', videoUrl: SAMPLE_VIDEOS[0], isFreePreview: true },
+            { title: 'Running High-ROI Ad Campaigns', duration: '18:30', videoUrl: SAMPLE_VIDEOS[1] },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Full-Stack MERN Development',
+      slug: 'full-stack-mern-development',
+      subtitle: 'MongoDB, Express, React & Node.js Production Architecture',
+      description:
+        'Build scalable full-stack web apps with JWT authentication, REST APIs, MongoDB aggregations, and Razorpay payment integration.',
+      category: 'Web Development',
+      level: 'Intermediate',
+      price: 1599,
+      originalPrice: 3999,
+      thumbnail: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80',
+      instructorName: 'Arjun Verma',
+      instructorTitle: 'Lead Full-Stack Mentor',
+      duration: '14 Weeks',
+      rating: 4.9,
+      enrollmentsCount: 7300,
+      isFeatured: false,
+      highlights: ['Complete LMS + Store Project', 'JWT & Security Best Practices', 'Deployment Guide', 'Certificate'],
+      modules: [
+        {
+          title: 'Module 1: Backend with Node & MongoDB',
+          lessons: [
+            { title: 'REST API Design with Express', duration: '19:15', videoUrl: SAMPLE_VIDEOS[0], isFreePreview: true },
+            { title: 'Mongoose Schemas & JWT Auth', duration: '23:40', videoUrl: SAMPLE_VIDEOS[1] },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'ESP32 Smart IoT & Cloud Systems',
+      slug: 'esp32-smart-iot-cloud-systems',
+      subtitle: 'Connect Sensors to the Cloud with MQTT, Wi-Fi & Dashboards',
+      description:
+        'Create smart home automation, weather stations, and remote telemetry dashboards using ESP32 microcontrollers.',
+      category: 'Robotics & IoT',
+      level: 'Intermediate',
+      price: 999,
+      originalPrice: 2299,
+      thumbnail: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80',
+      instructorName: 'Er. Rajeshwar Kapoor',
+      instructorTitle: 'ATL Robotics Lead',
+      duration: '8 Weeks',
+      rating: 4.8,
+      enrollmentsCount: 3800,
+      isFeatured: false,
+      highlights: ['Cloud Telemetry Lab', 'ESP32 Firmware Templates', 'Mobile App Control', 'Certificate'],
+      modules: [
+        {
+          title: 'Module 1: IoT Architecture',
+          lessons: [
+            { title: 'ESP32 Pinout & Wi-Fi Setup', duration: '13:10', videoUrl: SAMPLE_VIDEOS[2], isFreePreview: true },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Data Science & Visualization with Python',
+      slug: 'data-science-visualization-python',
+      subtitle: 'NumPy, Pandas, Matplotlib & Exploratory Data Analysis',
+      description:
+        'Turn raw datasets into actionable insights and executive dashboards using Python’s premier data science libraries.',
+      category: 'Data Science',
+      level: 'Intermediate',
+      price: 1199,
+      originalPrice: 2799,
+      thumbnail: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80',
+      instructorName: 'Dr. Vikram Mehta',
+      instructorTitle: 'Data Science Director',
+      duration: '10 Weeks',
+      rating: 4.8,
+      enrollmentsCount: 4900,
+      isFeatured: false,
+      highlights: ['Real Kaggle Datasets', 'Interactive Visualizations', 'Portfolio Projects', 'Certificate'],
+      modules: [
+        {
+          title: 'Module 1: Data Wrangling',
+          lessons: [
+            { title: 'DataFrames with Pandas', duration: '17:30', videoUrl: SAMPLE_VIDEOS[3], isFreePreview: true },
+          ],
+        },
+      ],
+    },
+  ]);
+
+  const productImages = {
+    'Robotics Kits': 'https://images.unsplash.com/photo-1561557944-6e7860d1a7eb?auto=format&fit=crop&w=600&q=80',
+    'Microcontrollers & IoT': 'https://images.unsplash.com/photo-1553406830-ef2513450d76?auto=format&fit=crop&w=600&q=80',
+    'Drones & Aeromodelling': 'https://images.unsplash.com/photo-1508614589041-895b88991e3e?auto=format&fit=crop&w=600&q=80',
+    '3D Printing & Prototyping': 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=600&q=80',
+    'AI & Coding Books': 'https://images.unsplash.com/photo-1532012197267-da84d127e765?auto=format&fit=crop&w=600&q=80',
+    'Science & STEM Kits': 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=600&q=80',
+    'Sensors & Modules': 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80',
+    'Lab Equipment': 'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=600&q=80',
+  };
+
+  const productsData = PRODUCT_NAMES.map(([name, category, price, originalPrice, badge], idx) => ({
+    name,
+    sku: `STM-${String(1001 + idx)}`,
+    category,
+    price,
+    originalPrice,
+    stock: 15 + ((idx * 7) % 45),
+    rating: Number((4.5 + (idx % 5) * 0.1).toFixed(1)),
+    image: productImages[category],
+    description: `${name} — Engineered for hands-on STEAM learning, ATL Tinkering Labs, and student innovation projects. Includes step-by-step manual and online support.`,
+    badge,
+    isFeatured: idx < 8,
+  }));
+
+  const products = await Product.insertMany(productsData);
+
+  const reactCourse = courses[0];
+  const pythonCourse = courses[1];
+  const roboticsCourse = courses[2];
+
+  const reactLessonIds = reactCourse.modules.flatMap((m) => m.lessons.map((l) => l._id.toString()));
+  const pythonLessonIds = pythonCourse.modules.flatMap((m) => m.lessons.map((l) => l._id.toString()));
+
+  const adminUser = await User.create({
+    name: 'Admin',
+    email: 'admin@stemkrit.com',
+    password: adminPass,
+    role: 'admin',
+    phone: '+91 98110 45000',
+    center: 'Noida',
+    bio: 'STEMkrit Academy Administrator',
+  });
+
+  const demoStudent = await User.create({
+    name: 'Aarav Sharma',
+    email: 'student@stemkrit.com',
+    password: studentPass,
+    role: 'student',
+    phone: '+91 98765 43210',
+    center: 'Noida',
+    bio: 'Passionate about Robotics, React & AI.',
+    enrolledCourses: [
+      {
+        course: reactCourse._id,
+        completedLessons: reactLessonIds.slice(0, 3),
+        progress: 75,
+      },
+      {
+        course: pythonCourse._id,
+        completedLessons: pythonLessonIds.slice(0, 2),
+        progress: 50,
+      },
+    ],
+    wishlist: [roboticsCourse._id, courses[3]._id],
+  });
+
+  const student2 = await User.create({
+    name: 'Riya Sharma',
+    email: 'riya@stemkrit.com',
+    password: studentPass,
+    role: 'student',
+    phone: '+91 98765 11223',
+    center: 'Gurugram',
+    enrolledCourses: [{ course: reactCourse._id, completedLessons: reactLessonIds, progress: 100 }],
+  });
+
+  await User.insertMany([
+    {
+      name: 'Aman Kumar',
+      email: 'aman@stemkrit.com',
+      password: studentPass,
+      role: 'student',
+      center: 'Delhi',
+    },
+    {
+      name: 'Sneha Verma',
+      email: 'sneha@stemkrit.com',
+      password: studentPass,
+      role: 'student',
+      center: 'Lucknow',
+    },
+    {
+      name: 'Dr. Vikram Mehta',
+      email: 'vikram.mentor@stemkrit.com',
+      password: studentPass,
+      role: 'instructor',
+      center: 'Noida',
+      specialty: 'Data Science & Python',
+    },
+    {
+      name: 'Prof. Ananya Iyer',
+      email: 'ananya.mentor@stemkrit.com',
+      password: studentPass,
+      role: 'instructor',
+      center: 'Gurugram',
+      specialty: 'AI & Machine Learning',
+    },
+    {
+      name: 'Er. Rajeshwar Kapoor',
+      email: 'rajeshwar.mentor@stemkrit.com',
+      password: studentPass,
+      role: 'instructor',
+      center: 'Delhi',
+      specialty: 'ATL Robotics & IoT',
+    },
+  ]);
+
+  await Order.insertMany([
+    {
+      orderNumber: 'ORD-849201',
+      user: student2._id,
+      customerName: 'Riya Sharma',
+      customerEmail: 'riya@stemkrit.com',
+      items: [{ itemType: 'course', itemId: reactCourse._id, title: 'Video Course - React Basics', price: 499, quantity: 1 }],
+      totalAmount: 499,
+      paymentStatus: 'paid',
+      orderStatus: 'completed',
+      razorpayPaymentId: 'pay_rzp_991821',
+    },
+    {
+      orderNumber: 'ORD-849202',
+      user: demoStudent._id,
+      customerName: 'Aman Kumar',
+      customerEmail: 'aman@stemkrit.com',
+      items: [{ itemType: 'product', itemId: products[0]._id, title: 'Robotics Kit', price: 1999, quantity: 1 }],
+      totalAmount: 1999,
+      paymentStatus: 'paid',
+      orderStatus: 'shipped',
+      razorpayPaymentId: 'pay_rzp_991822',
+    },
+    {
+      orderNumber: 'ORD-849203',
+      user: demoStudent._id,
+      customerName: 'Sneha Verma',
+      customerEmail: 'sneha@stemkrit.com',
+      items: [{ itemType: 'course', itemId: pythonCourse._id, title: 'Data Science Course', price: 799, quantity: 1 }],
+      totalAmount: 799,
+      paymentStatus: 'paid',
+      orderStatus: 'completed',
+      razorpayPaymentId: 'pay_rzp_991823',
+    },
+  ]);
+
+  await Certificate.insertMany([
+    {
+      certificateId: 'CERT-STM-202601',
+      student: demoStudent._id,
+      studentName: demoStudent.name,
+      course: courses[4]._id,
+      courseTitle: 'Digital Marketing & Growth Strategy',
+      grade: 'A+',
+    },
+    {
+      certificateId: 'CERT-STM-202602',
+      student: student2._id,
+      studentName: student2.name,
+      course: reactCourse._id,
+      courseTitle: reactCourse.title,
+      grade: 'A+',
+    },
+  ]);
+
+  await Enquiry.insertMany([
+    {
+      name: 'Aarav Sharma',
+      email: demoStudent.email,
+      type: 'support',
+      center: 'Noida',
+      subject: 'ATL Lab Weekend Slot Request',
+      message: 'Hi team, I would like to book the Saturday 11 AM robotics workbench at the Noida center.',
+      status: 'open',
+      user: demoStudent._id,
+    },
+    {
+      name: 'Karan Malhotra',
+      email: 'karan@example.com',
+      phone: '+91 99100 22334',
+      type: 'registration',
+      center: 'Gurugram',
+      subject: 'ATL Lab School Partnership',
+      message: 'Looking to enroll 30 students from Grade 8-10 for the Robotics & AI workshop.',
+      status: 'open',
+    },
+  ]);
+
+  console.log(
+    `Seeded: ${locations.length} locations, 3 labs, ${courses.length} courses, ${products.length} store products, admin (${adminUser.email}), student (${demoStudent.email})`
+  );
+}
