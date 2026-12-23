@@ -11,9 +11,26 @@ export function useRealtime(callback, resources = []) {
         cbRef.current(event);
       }
     };
-    socket.on('data:updated', handler);
+
+    if (socket) {
+      socket.on('data:updated', handler);
+    }
+
+    const onFocus = () => cbRef.current({ resource: 'focus' });
+    window.addEventListener('focus', onFocus);
+
+    const interval = !socket
+      ? setInterval(() => {
+          if (document.visibilityState === 'visible') {
+            cbRef.current({ resource: 'poll' });
+          }
+        }, 10000)
+      : null;
+
     return () => {
-      socket.off('data:updated', handler);
+      if (socket) socket.off('data:updated', handler);
+      window.removeEventListener('focus', onFocus);
+      if (interval) clearInterval(interval);
     };
   }, [JSON.stringify(resources)]);
 }
