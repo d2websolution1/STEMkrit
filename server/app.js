@@ -11,6 +11,9 @@ import Product from './models/Product.js';
 import Location from './models/Location.js';
 import Lab from './models/Lab.js';
 import User from './models/User.js';
+import LiveClass from './models/LiveClass.js';
+import TestSeries from './models/TestSeries.js';
+import QuestionPaper from './models/QuestionPaper.js';
 
 import authRoutes from './routes/auth.js';
 import courseRoutes from './routes/courses.js';
@@ -21,6 +24,8 @@ import labRoutes from './routes/labs.js';
 import studentRoutes from './routes/student.js';
 import adminRoutes from './routes/admin.js';
 import enquiryRoutes from './routes/enquiries.js';
+import liveClassRoutes from './routes/liveClasses.js';
+import examRoutes from './routes/exams.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '.env') });
@@ -64,17 +69,29 @@ app.get('/api/health', (req, res) => {
 
 app.get('/api/public/stats', async (req, res) => {
   try {
-    const [coursesCount, productsCount, locationsCount, labsCount, studentsCount, ratingAgg] =
-      await Promise.all([
-        Course.countDocuments(),
-        Product.countDocuments(),
-        Location.countDocuments(),
-        Lab.countDocuments(),
-        User.countDocuments({ role: 'student' }),
-        Course.aggregate([
-          { $group: { _id: null, avgRating: { $avg: '$rating' }, totalEnrollments: { $sum: '$enrollmentsCount' } } },
-        ]),
-      ]);
+    const [
+      coursesCount,
+      productsCount,
+      locationsCount,
+      labsCount,
+      studentsCount,
+      liveClassesCount,
+      testSeriesCount,
+      questionPapersCount,
+      ratingAgg,
+    ] = await Promise.all([
+      Course.countDocuments(),
+      Product.countDocuments(),
+      Location.countDocuments(),
+      Lab.countDocuments(),
+      User.countDocuments({ role: 'student' }),
+      LiveClass.countDocuments(),
+      TestSeries.countDocuments(),
+      QuestionPaper.countDocuments(),
+      Course.aggregate([
+        { $group: { _id: null, avgRating: { $avg: '$rating' }, totalEnrollments: { $sum: '$enrollmentsCount' } } },
+      ]),
+    ]);
 
     const avgRating = ratingAgg[0]?.avgRating ? Number(ratingAgg[0].avgRating.toFixed(1)) : 4.8;
     const totalEnrollments = ratingAgg[0]?.totalEnrollments || studentsCount;
@@ -85,6 +102,9 @@ app.get('/api/public/stats', async (req, res) => {
       locationsCount,
       labsCount,
       studentsCount,
+      liveClassesCount,
+      testSeriesCount,
+      questionPapersCount,
       totalEnrollments,
       avgRating,
     });
@@ -102,5 +122,7 @@ app.use('/api/labs', labRoutes);
 app.use('/api/student', studentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/enquiries', enquiryRoutes);
+app.use('/api/live-classes', liveClassRoutes);
+app.use('/api/exams', examRoutes);
 
 export default app;

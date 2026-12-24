@@ -63,6 +63,12 @@ export default function Navbar() {
           <NavLink to="/store" className={navLinkClass}>
             Store
           </NavLink>
+          <NavLink to="/live-classes" className={navLinkClass}>
+            Live Classes
+          </NavLink>
+          <NavLink to="/test-series" className={navLinkClass}>
+            Test Series
+          </NavLink>
           <NavLink to="/labs" className={navLinkClass}>
             ATL Labs
           </NavLink>
@@ -176,6 +182,8 @@ export default function Navbar() {
             ['/', 'Home'],
             ['/about', 'About Us'],
             ['/courses', 'Courses'],
+            ['/live-classes', 'Live Classes'],
+            ['/test-series', 'Test Series'],
             ['/store', 'Store'],
             ['/labs', 'ATL Labs'],
             ['/locations', 'Locations'],

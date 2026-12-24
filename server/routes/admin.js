@@ -7,6 +7,10 @@ import Certificate from '../models/Certificate.js';
 import Enquiry from '../models/Enquiry.js';
 import Location from '../models/Location.js';
 import Lab from '../models/Lab.js';
+import LiveClass from '../models/LiveClass.js';
+import TestSeries from '../models/TestSeries.js';
+import QuestionPaper from '../models/QuestionPaper.js';
+import ExamAttempt from '../models/ExamAttempt.js';
 import { protect, adminOnly } from '../middleware/auth.js';
 import { emitDataUpdate } from '../utils/realtime.js';
 
@@ -27,6 +31,10 @@ router.get('/analytics', async (req, res) => {
       certsCount,
       locationsCount,
       labsCount,
+      liveClassesCount,
+      testSeriesCount,
+      questionPapersCount,
+      examAttemptsCount,
     ] = await Promise.all([
       User.countDocuments({ role: 'student' }),
       User.countDocuments({ role: 'instructor' }),
@@ -38,6 +46,10 @@ router.get('/analytics', async (req, res) => {
       Certificate.countDocuments(),
       Location.countDocuments(),
       Lab.countDocuments(),
+      LiveClass.countDocuments(),
+      TestSeries.countDocuments(),
+      QuestionPaper.countDocuments(),
+      ExamAttempt.countDocuments(),
     ]);
 
     const totalRevenue = orders
@@ -71,6 +83,10 @@ router.get('/analytics', async (req, res) => {
         certificatesCount: certsCount,
         locationsCount,
         labsCount,
+        liveClassesCount,
+        testSeriesCount,
+        questionPapersCount,
+        examAttemptsCount,
       },
       salesOverview,
       recentOrders: orders.slice(0, 5),

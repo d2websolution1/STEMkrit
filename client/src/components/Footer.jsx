@@ -52,6 +52,8 @@ export default function Footer() {
               <li><Link to="/" className="hover:text-white transition">Home</Link></li>
               <li><Link to="/about" className="hover:text-white transition">About Us</Link></li>
               <li><Link to="/courses" className="hover:text-white transition">Courses</Link></li>
+              <li><Link to="/live-classes" className="hover:text-white transition">GMeet Live Classes</Link></li>
+              <li><Link to="/test-series" className="hover:text-white transition">Test Series &amp; Exams</Link></li>
               <li><Link to="/store" className="hover:text-white transition">Store</Link></li>
               <li><Link to="/labs" className="hover:text-white transition">ATL & STEAM Labs</Link></li>
             </ul>

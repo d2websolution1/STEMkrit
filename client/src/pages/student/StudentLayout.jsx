@@ -8,6 +8,8 @@ import {
   Award,
   User,
   HelpCircle,
+  Video,
+  FileText,
   LogOut,
   Menu,
   Search,
@@ -20,6 +22,8 @@ import { useAuth } from '../../context/AuthContext';
 const NAV_ITEMS = [
   { to: '/student', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/student/courses', label: 'My Courses', icon: BookOpen },
+  { to: '/student/live-classes', label: 'GMeet Classes', icon: Video },
+  { to: '/student/exams', label: 'Test Series & Exams', icon: FileText },
   { to: '/student/orders', label: 'My Orders', icon: ShoppingCart },
   { to: '/student/wishlist', label: 'Wishlist', icon: Heart },
   { to: '/student/certificates', label: 'Certificates', icon: Award },

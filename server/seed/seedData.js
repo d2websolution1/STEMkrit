@@ -7,6 +7,10 @@ import Lab from '../models/Lab.js';
 import Order from '../models/Order.js';
 import Certificate from '../models/Certificate.js';
 import Enquiry from '../models/Enquiry.js';
+import LiveClass from '../models/LiveClass.js';
+import TestSeries from '../models/TestSeries.js';
+import QuestionPaper from '../models/QuestionPaper.js';
+import ExamAttempt from '../models/ExamAttempt.js';
 
 const SAMPLE_VIDEOS = [
   'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
@@ -70,11 +74,8 @@ const PRODUCT_NAMES = [
 
 export async function seedDatabase() {
   const existingUsers = await User.countDocuments();
-  if (existingUsers > 0) {
-    return;
-  }
-
-  console.log('Seeding STEMkrit database with initial data...');
+  if (existingUsers === 0) {
+    console.log('Seeding STEMkrit database with initial data...');
 
   const adminPass = await bcrypt.hash('admin123', 10);
   const studentPass = await bcrypt.hash('student123', 10);
@@ -597,7 +598,186 @@ export async function seedDatabase() {
     },
   ]);
 
-  console.log(
-    `Seeded: ${locations.length} locations, 3 labs, ${courses.length} courses, ${products.length} store products, admin (${adminUser.email}), student (${demoStudent.email})`
-  );
+    console.log(
+      `Seeded: ${locations.length} locations, 3 labs, ${courses.length} courses, ${products.length} store products, admin (${adminUser.email}), student (${demoStudent.email})`
+    );
+  }
+
+  await seedGMeetAndExams();
+}
+
+async function seedGMeetAndExams() {
+  const existingClasses = await LiveClass.countDocuments();
+  if (existingClasses === 0) {
+    const now = Date.now();
+    await LiveClass.insertMany([
+      {
+        title: 'Live React 18 Hooks & MERN Project Workshop',
+        courseTitle: 'React JS Complete Course',
+        category: 'Web Development',
+        instructorName: 'Arjun Verma',
+        meetLink: 'https://meet.google.com/stm-react-live',
+        scheduledAt: new Date(now + 15 * 60 * 1000),
+        durationMinutes: 60,
+        batchName: 'MERN Pro Batch',
+        center: 'Online (All Centers)',
+        description: 'Interactive Google Meet live coding session covering React state patterns and API integration.',
+        status: 'live',
+      },
+      {
+        title: 'Arduino Ultrasonic Robot Wiring & Code Walkthrough',
+        courseTitle: 'Robotics & Arduino Mastery',
+        category: 'Robotics & IoT',
+        instructorName: 'Er. Rajeshwar Kapoor',
+        meetLink: 'https://meet.google.com/stm-robo-lab',
+        scheduledAt: new Date(now + 24 * 60 * 60 * 1000),
+        durationMinutes: 75,
+        batchName: 'ATL Tinkerers',
+        center: 'Noida & Online',
+        description: 'Live Google Meet hardware demonstration directly from the Noida ATL Lab.',
+        status: 'scheduled',
+      },
+      {
+        title: 'Python Data Science & Neural Networks Doubt Session',
+        courseTitle: 'AI & Machine Learning Bootcamp',
+        category: 'AI & Machine Learning',
+        instructorName: 'Prof. Ananya Iyer',
+        meetLink: 'https://meet.google.com/stm-aiml-qa',
+        scheduledAt: new Date(now + 48 * 60 * 60 * 1000),
+        durationMinutes: 60,
+        batchName: 'AI Scholars',
+        center: 'Gurugram & Online',
+        description: 'Bring your Python & ML model questions for a live mentor Q&A on Google Meet.',
+        status: 'scheduled',
+      },
+    ]);
+  }
+
+  const existingSeries = await TestSeries.countDocuments();
+  if (existingSeries === 0) {
+    const seriesDocs = await TestSeries.insertMany([
+      {
+        title: 'Full-Stack React & MERN Assessment Series',
+        category: 'Web Development',
+        difficulty: 'Intermediate',
+        description: 'Timed mock tests covering React 18, Hooks, JavaScript ES6+, Node.js, Express, and MongoDB.',
+        price: 0,
+      },
+      {
+        title: 'Python, AI & Robotics Olympiad Test Series',
+        category: 'Robotics & IoT',
+        difficulty: 'Beginner',
+        description: 'Practice question papers for ATL Tinkering, Arduino sensors, Python fundamentals, and AI concepts.',
+        price: 0,
+      },
+    ]);
+
+    const papers = await QuestionPaper.insertMany([
+      {
+        title: 'React JS & JavaScript Fundamentals Paper 1',
+        testSeries: seriesDocs[0]._id,
+        subject: 'Web Development',
+        durationMinutes: 20,
+        passingPercentage: 50,
+        questions: [
+          {
+            questionText: 'Which React hook is used to perform side effects such as API fetching?',
+            options: ['useState', 'useEffect', 'useMemo', 'useRef'],
+            correctOptionIndex: 1,
+            marks: 4,
+            explanation: 'useEffect runs side effects after render, making it ideal for API calls and subscriptions.',
+          },
+          {
+            questionText: 'What does JSX compile down to in React?',
+            options: ['HTML templates', 'React.createElement() calls', 'JSON objects', 'WebAssembly'],
+            correctOptionIndex: 1,
+            marks: 4,
+            explanation: 'Babel transforms JSX syntax into React.createElement() function calls.',
+          },
+          {
+            questionText: 'Which HTTP status code indicates a resource was successfully created?',
+            options: ['200', '201', '401', '404'],
+            correctOptionIndex: 1,
+            marks: 4,
+            explanation: '201 Created indicates that the request succeeded and led to the creation of a resource.',
+          },
+          {
+            questionText: 'In MongoDB/Mongoose, which method retrieves all matching documents?',
+            options: ['Model.find()', 'Model.getOne()', 'Model.selectAll()', 'Model.fetch()'],
+            correctOptionIndex: 0,
+            marks: 4,
+            explanation: 'Model.find() queries and returns an array of all matching MongoDB documents.',
+          },
+          {
+            questionText: 'Which CSS utility framework is used in STEMkrit for rapid responsive styling?',
+            options: ['Bootstrap', 'Tailwind CSS', 'Foundation', 'Bulma'],
+            correctOptionIndex: 1,
+            marks: 4,
+            explanation: 'Tailwind CSS provides utility-first classes for building custom responsive interfaces.',
+          },
+        ],
+      },
+      {
+        title: 'Robotics, Arduino & Python STEAM Mock Paper',
+        testSeries: seriesDocs[1]._id,
+        subject: 'Robotics & AI',
+        durationMinutes: 25,
+        passingPercentage: 40,
+        questions: [
+          {
+            questionText: 'Which sensor is commonly used for obstacle distance measurement in Arduino robots?',
+            options: ['HC-SR04 Ultrasonic Sensor', 'DHT11 Humidity Sensor', 'LDR Photoresistor', 'Potentiometer'],
+            correctOptionIndex: 0,
+            marks: 4,
+            explanation: 'HC-SR04 uses ultrasonic sound waves to measure distance accurately.',
+          },
+          {
+            questionText: 'What does ATL stand for in STEMkrit ATL Labs?',
+            options: ['Advanced Tech Lab', 'Atal Tinkering Lab', 'Automated Testing Lab', 'Applied Theory Lab'],
+            correctOptionIndex: 1,
+            marks: 4,
+            explanation: 'ATL stands for Atal Tinkering Lab, fostering innovation and hands-on prototyping.',
+          },
+          {
+            questionText: 'In Python, which keyword defines a function?',
+            options: ['func', 'function', 'def', 'lambda_def'],
+            correctOptionIndex: 2,
+            marks: 4,
+            explanation: 'The def keyword is used to declare functions in Python.',
+          },
+          {
+            questionText: 'Which microcontroller has built-in Wi-Fi and Bluetooth for IoT projects?',
+            options: ['ATmega328P', 'ESP32', '8051', 'PIC16F877A'],
+            correctOptionIndex: 1,
+            marks: 4,
+            explanation: 'ESP32 features integrated dual-mode Wi-Fi and Bluetooth ideal for IoT.',
+          },
+        ],
+      },
+    ]);
+
+    const demoStudent = await User.findOne({ email: 'student@stemkrit.com' });
+    if (demoStudent && (await ExamAttempt.countDocuments()) === 0) {
+      await ExamAttempt.create({
+        student: demoStudent._id,
+        studentName: demoStudent.name,
+        studentEmail: demoStudent.email,
+        questionPaper: papers[0]._id,
+        paperTitle: papers[0].title,
+        testSeriesTitle: seriesDocs[0].title,
+        answers: [
+          { questionIndex: 0, selectedOptionIndex: 1, isCorrect: true, marksAwarded: 4 },
+          { questionIndex: 1, selectedOptionIndex: 1, isCorrect: true, marksAwarded: 4 },
+          { questionIndex: 2, selectedOptionIndex: 1, isCorrect: true, marksAwarded: 4 },
+          { questionIndex: 3, selectedOptionIndex: 0, isCorrect: true, marksAwarded: 4 },
+          { questionIndex: 4, selectedOptionIndex: 0, isCorrect: false, marksAwarded: 0 },
+        ],
+        score: 16,
+        totalMarks: 20,
+        percentage: 80,
+        passed: true,
+        timeTakenSeconds: 420,
+      });
+    }
+  }
 }

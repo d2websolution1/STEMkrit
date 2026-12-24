@@ -15,6 +15,8 @@ import Locations from './pages/public/Locations';
 import Contact from './pages/public/Contact';
 import Cart from './pages/public/Cart';
 import Auth from './pages/public/Auth';
+import LiveClasses from './pages/public/LiveClasses';
+import TestSeries from './pages/public/TestSeries';
 
 import AdminLayout from './pages/admin/AdminLayout';
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -22,6 +24,9 @@ import AdminCourses from './pages/admin/AdminCourses';
 import AdminStore from './pages/admin/AdminStore';
 import AdminOrders from './pages/admin/AdminOrders';
 import AdminUsers from './pages/admin/AdminUsers';
+import AdminLiveClasses from './pages/admin/AdminLiveClasses';
+import AdminTestSeries from './pages/admin/AdminTestSeries';
+import AdminExamResults from './pages/admin/AdminExamResults';
 import {
   AdminLocations,
   AdminLabs,
@@ -32,6 +37,9 @@ import {
 import StudentLayout from './pages/student/StudentLayout';
 import StudentDashboard from './pages/student/StudentDashboard';
 import VideoLearning from './pages/student/VideoLearning';
+import StudentLiveClasses from './pages/student/StudentLiveClasses';
+import StudentExams from './pages/student/StudentExams';
+import ExamRunner from './pages/student/ExamRunner';
 import {
   StudentCourses,
   StudentOrders,
@@ -67,6 +75,8 @@ export default function App() {
               <Route path="/courses/:slug" element={<CourseDetail />} />
               <Route path="/store" element={<Store />} />
               <Route path="/labs" element={<Labs />} />
+              <Route path="/live-classes" element={<LiveClasses />} />
+              <Route path="/test-series" element={<TestSeries />} />
               <Route path="/locations" element={<Locations />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/cart" element={<Cart />} />
@@ -84,6 +94,9 @@ export default function App() {
             >
               <Route index element={<AdminDashboard />} />
               <Route path="courses" element={<AdminCourses />} />
+              <Route path="live-classes" element={<AdminLiveClasses />} />
+              <Route path="test-series" element={<AdminTestSeries />} />
+              <Route path="exam-results" element={<AdminExamResults />} />
               <Route path="store" element={<AdminStore />} />
               <Route path="orders" element={<AdminOrders />} />
               <Route path="students" element={<AdminUsers role="student" />} />
@@ -105,6 +118,9 @@ export default function App() {
             >
               <Route index element={<StudentDashboard />} />
               <Route path="courses" element={<StudentCourses />} />
+              <Route path="live-classes" element={<StudentLiveClasses />} />
+              <Route path="exams" element={<StudentExams />} />
+              <Route path="exam/:paperId" element={<ExamRunner />} />
               <Route path="learn/:courseId" element={<VideoLearning />} />
               <Route path="orders" element={<StudentOrders />} />
               <Route path="wishlist" element={<StudentWishlist />} />
