@@ -88,7 +88,7 @@ export default function AdminDashboard() {
             color: 'bg-emerald-50 text-emerald-600',
           },
         ].map((kpi) => (
-          <div key={kpi.label} className="bg-white rounded-2xl p-5 shadow-card border border-slate-100 flex items-center gap-4">
+          <div key={kpi.label} className="bg-white rounded-2xl p-5 shadow-card border border-slate-100 card-pro flex items-center gap-4">
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${kpi.color}`}>
               <kpi.icon className="w-6 h-6" />
             </div>
@@ -223,6 +223,18 @@ export default function AdminDashboard() {
               className="p-4 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-600 font-bold text-xs flex items-center gap-2 transition"
             >
               <Users className="w-4 h-4" /> View Students
+            </Link>
+            <Link
+              to="/admin/live-classes"
+              className="p-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs flex items-center gap-2 transition"
+            >
+              <Plus className="w-4 h-4" /> GMeet Class
+            </Link>
+            <Link
+              to="/admin/test-series"
+              className="p-4 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-600 font-bold text-xs flex items-center gap-2 transition"
+            >
+              <Plus className="w-4 h-4" /> Test Paper
             </Link>
           </div>
         </div>

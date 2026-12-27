@@ -1,6 +1,7 @@
 import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { ToastProvider } from './context/ToastContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -17,6 +18,7 @@ import Cart from './pages/public/Cart';
 import Auth from './pages/public/Auth';
 import LiveClasses from './pages/public/LiveClasses';
 import TestSeries from './pages/public/TestSeries';
+import VerifyCertificate from './pages/public/VerifyCertificate';
 
 import AdminLayout from './pages/admin/AdminLayout';
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -65,7 +67,8 @@ export default function App() {
   return (
     <AuthProvider>
       <CartProvider>
-        <BrowserRouter>
+        <ToastProvider>
+          <BrowserRouter>
           <Routes>
             {/* Public Website Module */}
             <Route element={<PublicLayout />}>
@@ -78,6 +81,8 @@ export default function App() {
               <Route path="/live-classes" element={<LiveClasses />} />
               <Route path="/test-series" element={<TestSeries />} />
               <Route path="/locations" element={<Locations />} />
+              <Route path="/verify" element={<VerifyCertificate />} />
+              <Route path="/verify/:certId" element={<VerifyCertificate />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/cart" element={<Cart />} />
               <Route path="/auth" element={<Auth />} />
@@ -129,7 +134,8 @@ export default function App() {
               <Route path="support" element={<StudentSupport />} />
             </Route>
           </Routes>
-        </BrowserRouter>
+          </BrowserRouter>
+        </ToastProvider>
       </CartProvider>
     </AuthProvider>
   );

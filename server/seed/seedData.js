@@ -11,6 +11,9 @@ import LiveClass from '../models/LiveClass.js';
 import TestSeries from '../models/TestSeries.js';
 import QuestionPaper from '../models/QuestionPaper.js';
 import ExamAttempt from '../models/ExamAttempt.js';
+import Review from '../models/Review.js';
+import Discussion from '../models/Discussion.js';
+import Testimonial from '../models/Testimonial.js';
 
 const SAMPLE_VIDEOS = [
   'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
@@ -604,6 +607,7 @@ export async function seedDatabase() {
   }
 
   await seedGMeetAndExams();
+  await seedCommunityData();
 }
 
 async function seedGMeetAndExams() {
@@ -777,6 +781,92 @@ async function seedGMeetAndExams() {
         percentage: 80,
         passed: true,
         timeTakenSeconds: 420,
+      });
+    }
+  }
+}
+
+async function seedCommunityData() {
+  if ((await Testimonial.countDocuments()) === 0) {
+    await Testimonial.insertMany([
+      {
+        name: 'Riya Sharma',
+        role: 'B.Tech CS Student • Placed at TCS Digital',
+        center: 'Gurugram',
+        courseTaken: 'React JS Complete Course',
+        rating: 5,
+        quote:
+          'STEMkrit transformed how I learn coding. The hands-on MERN projects, live Google Meet doubt sessions, and instant test series feedback helped me ace my interviews.',
+        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80',
+      },
+      {
+        name: 'Aarav Verma',
+        role: 'National Robotics Olympiad Finalist',
+        center: 'Noida',
+        courseTaken: 'Robotics & Arduino Mastery',
+        rating: 5,
+        quote:
+          'Building autonomous rovers inside the Noida ATL Lab with STEMkrit mentors was unforgettable. Every sensor and kit in their store works right out of the box.',
+        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
+      },
+      {
+        name: 'Sneha Nair',
+        role: 'Junior Data Analyst',
+        center: 'Delhi',
+        courseTaken: 'Python for Beginners',
+        rating: 5,
+        quote:
+          'The Coursera-style structured curriculum, timed mock question papers, and verified certificate gave me real proof of my Python & Data Science skills.',
+        avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=200&q=80',
+      },
+      {
+        name: 'Karan Malhotra',
+        role: 'AI Enthusiast & School Topper',
+        center: 'Lucknow',
+        courseTaken: 'AI & Machine Learning Bootcamp',
+        rating: 5,
+        quote:
+          'My favorite part is the live mentor support and the Q&A discussion board. Whenever I got stuck, instructors replied in minutes!',
+        avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
+      },
+    ]);
+  }
+
+  const demoStudent = await User.findOne({ email: 'student@stemkrit.com' });
+  const firstCourse = await Course.findOne({ slug: 'react-js-complete-course' });
+  if (demoStudent && firstCourse) {
+    if ((await Review.countDocuments()) === 0) {
+      await Review.insertMany([
+        {
+          course: firstCourse._id,
+          user: demoStudent._id,
+          userName: 'Aarav Sharma',
+          rating: 5,
+          comment: 'Best React course I have ever taken! Every hook is explained with real MERN examples.',
+        },
+        {
+          course: firstCourse._id,
+          user: demoStudent._id,
+          userName: 'Riya Sharma',
+          rating: 5,
+          comment: 'Loved the live Google Meet project walkthroughs and the verified certificate.',
+        },
+      ]);
+    }
+    if ((await Discussion.countDocuments()) === 0) {
+      await Discussion.create({
+        course: firstCourse._id,
+        user: demoStudent._id,
+        userName: 'Aarav Sharma',
+        userRole: 'student',
+        question: 'When should we use useEffect vs useMemo for derived state calculations?',
+        replies: [
+          {
+            userName: 'Arjun Verma',
+            userRole: 'instructor',
+            text: 'Great question! Use useMemo for expensive pure calculations during render, and useEffect only for synchronizing with external systems like APIs or timers.',
+          },
+        ],
       });
     }
   }

@@ -141,12 +141,20 @@ export function StudentCertificates() {
               has successfully completed <strong>{c.courseTitle}</strong> with Grade <strong>{c.grade}</strong>.
             </p>
             <div className="text-[11px] font-mono text-slate-400">ID: {c.certificateId}</div>
-            <button
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#4F35D6] text-white text-xs font-bold no-print"
-            >
-              <Printer className="w-4 h-4" /> Download / Print Certificate
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2 no-print">
+              <button
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#4F35D6] text-white text-xs font-bold"
+              >
+                <Printer className="w-4 h-4" /> Download / Print
+              </button>
+              <Link
+                to={`/verify/${c.certificateId}`}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-bold"
+              >
+                Verify Link →
+              </Link>
+            </div>
           </div>
         ))}
       </div>

@@ -74,6 +74,7 @@ export default function Footer() {
             <ul className="space-y-2.5 text-xs">
               <li><Link to="/contact" className="hover:text-white transition">FAQ & Help</Link></li>
               <li><Link to="/contact" className="hover:text-white transition">Contact Us</Link></li>
+              <li><Link to="/verify" className="hover:text-white transition">Verify Certificate</Link></li>
               <li><Link to="/student" className="hover:text-white transition">Student Portal</Link></li>
               <li><Link to="/admin" className="hover:text-white transition">Admin Portal</Link></li>
             </ul>
