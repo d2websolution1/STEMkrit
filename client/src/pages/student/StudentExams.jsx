@@ -9,7 +9,7 @@ export default function StudentExams() {
   const [attempts, setAttempts] = useState([]);
 
   const load = () => {
-    api.get('/exams/papers').then((r) => setPapers(r.data));
+    api.get('/exams/papers?publishedOnly=true').then((r) => setPapers(r.data));
     api.get('/exams/attempts/my').then((r) => setAttempts(r.data));
   };
 

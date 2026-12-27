@@ -13,8 +13,8 @@ export default function TestSeries() {
   const navigate = useNavigate();
 
   const load = () => {
-    api.get('/exams/series').then((r) => setSeries(r.data));
-    api.get('/exams/papers').then((r) => setPapers(r.data));
+    api.get('/exams/series?publishedOnly=true').then((r) => setSeries(r.data));
+    api.get('/exams/papers?publishedOnly=true').then((r) => setPapers(r.data));
   };
 
   useEffect(() => {
