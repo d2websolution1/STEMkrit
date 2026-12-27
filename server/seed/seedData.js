@@ -14,6 +14,8 @@ import ExamAttempt from '../models/ExamAttempt.js';
 import Review from '../models/Review.js';
 import Discussion from '../models/Discussion.js';
 import Testimonial from '../models/Testimonial.js';
+import Admission from '../models/Admission.js';
+import FeePayment from '../models/FeePayment.js';
 
 const SAMPLE_VIDEOS = [
   'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
@@ -608,6 +610,7 @@ export async function seedDatabase() {
 
   await seedGMeetAndExams();
   await seedCommunityData();
+  await seedAdmissionsAndFees();
 }
 
 async function seedGMeetAndExams() {
@@ -870,4 +873,114 @@ async function seedCommunityData() {
       });
     }
   }
+}
+
+async function seedAdmissionsAndFees() {
+  if ((await Admission.countDocuments()) > 0) return;
+
+  const demoStudent = await User.findOne({ email: 'student@stemkrit.com' });
+
+  const adm1 = await Admission.create({
+    admissionNumber: 'ADM-2026-1001',
+    studentName: 'Aarav Sharma',
+    email: 'student@stemkrit.com',
+    phone: '+91 98765 43210',
+    parentName: 'Rajesh Sharma',
+    parentPhone: '+91 98765 43211',
+    center: 'Noida',
+    program: 'Full-Stack MERN Development',
+    batch: 'Evening Batch',
+    address: 'Sector 62, Noida, UP',
+    totalFee: 18000,
+    discount: 2000,
+    paidAmount: 10000,
+    dueAmount: 6000,
+    feeStatus: 'partial',
+    status: 'enrolled',
+    studentUser: demoStudent?._id,
+  });
+
+  const adm2 = await Admission.create({
+    admissionNumber: 'ADM-2026-1002',
+    studentName: 'Priya Singh',
+    email: 'priya.singh@example.com',
+    phone: '+91 98112 33445',
+    parentName: 'Suresh Singh',
+    parentPhone: '+91 98112 33446',
+    center: 'Gurugram',
+    program: 'Robotics & Arduino Mastery',
+    batch: 'Weekend Batch',
+    address: 'DLF Phase 2, Gurugram, HR',
+    totalFee: 15000,
+    discount: 0,
+    paidAmount: 15000,
+    dueAmount: 0,
+    feeStatus: 'paid',
+    status: 'enrolled',
+  });
+
+  const adm3 = await Admission.create({
+    admissionNumber: 'ADM-2026-1003',
+    studentName: 'Rohan Patel',
+    email: 'rohan.patel@example.com',
+    phone: '+91 99100 55667',
+    parentName: 'Mahesh Patel',
+    parentPhone: '+91 99100 55668',
+    center: 'Delhi',
+    program: 'AI & Machine Learning Bootcamp',
+    batch: 'Online Live',
+    address: 'Rajendra Place, New Delhi',
+    totalFee: 20000,
+    discount: 0,
+    paidAmount: 0,
+    dueAmount: 20000,
+    feeStatus: 'unpaid',
+    status: 'pending',
+    notes: 'Requested scholarship review',
+  });
+
+  await FeePayment.insertMany([
+    {
+      receiptNumber: 'RCP-2026-1001',
+      admission: adm1._id,
+      admissionNumber: adm1.admissionNumber,
+      studentName: adm1.studentName,
+      studentEmail: adm1.email,
+      center: adm1.center,
+      program: adm1.program,
+      amount: 6000,
+      paymentMode: 'UPI',
+      installmentLabel: 'Admission Fee',
+      transactionRef: 'UPI-984512001',
+      remarks: 'First installment paid via UPI',
+    },
+    {
+      receiptNumber: 'RCP-2026-1002',
+      admission: adm1._id,
+      admissionNumber: adm1.admissionNumber,
+      studentName: adm1.studentName,
+      studentEmail: adm1.email,
+      center: adm1.center,
+      program: adm1.program,
+      amount: 4000,
+      paymentMode: 'Card',
+      installmentLabel: 'Installment 2',
+      transactionRef: 'CARD-771230',
+      remarks: 'Second installment received',
+    },
+    {
+      receiptNumber: 'RCP-2026-1003',
+      admission: adm2._id,
+      admissionNumber: adm2.admissionNumber,
+      studentName: adm2.studentName,
+      studentEmail: adm2.email,
+      center: adm2.center,
+      program: adm2.program,
+      amount: 15000,
+      paymentMode: 'Bank Transfer',
+      installmentLabel: 'Full Fee',
+      transactionRef: 'NEFT-4409128',
+      remarks: 'Annual fee paid in full',
+    },
+  ]);
 }

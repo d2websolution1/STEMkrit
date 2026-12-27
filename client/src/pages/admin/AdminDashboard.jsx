@@ -236,6 +236,12 @@ export default function AdminDashboard() {
             >
               <Plus className="w-4 h-4" /> Test Paper
             </Link>
+            <Link
+              to="/admin/admissions"
+              className="p-4 rounded-2xl bg-purple-50 hover:bg-purple-100 text-purple-600 font-bold text-xs flex items-center gap-2 transition col-span-2 justify-center"
+            >
+              <Plus className="w-4 h-4" /> Manage Admissions &amp; Fees
+            </Link>
           </div>
         </div>
       </div>

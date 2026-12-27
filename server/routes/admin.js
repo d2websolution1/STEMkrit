@@ -11,6 +11,8 @@ import LiveClass from '../models/LiveClass.js';
 import TestSeries from '../models/TestSeries.js';
 import QuestionPaper from '../models/QuestionPaper.js';
 import ExamAttempt from '../models/ExamAttempt.js';
+import Admission from '../models/Admission.js';
+import FeePayment from '../models/FeePayment.js';
 import { protect, adminOnly } from '../middleware/auth.js';
 import { emitDataUpdate } from '../utils/realtime.js';
 
@@ -35,6 +37,8 @@ router.get('/analytics', async (req, res) => {
       testSeriesCount,
       questionPapersCount,
       examAttemptsCount,
+      admissionsCount,
+      feePayments,
     ] = await Promise.all([
       User.countDocuments({ role: 'student' }),
       User.countDocuments({ role: 'instructor' }),
@@ -50,7 +54,11 @@ router.get('/analytics', async (req, res) => {
       TestSeries.countDocuments(),
       QuestionPaper.countDocuments(),
       ExamAttempt.countDocuments(),
+      Admission.countDocuments(),
+      FeePayment.find().select('amount'),
     ]);
+
+    const totalFeeCollected = feePayments.reduce((s, p) => s + (p.amount || 0), 0);
 
     const totalRevenue = orders
       .filter((o) => o.paymentStatus === 'paid')
@@ -87,6 +95,8 @@ router.get('/analytics', async (req, res) => {
         testSeriesCount,
         questionPapersCount,
         examAttemptsCount,
+        admissionsCount,
+        totalFeeCollected,
       },
       salesOverview,
       recentOrders: orders.slice(0, 5),

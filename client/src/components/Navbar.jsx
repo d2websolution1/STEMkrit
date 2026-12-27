@@ -98,6 +98,9 @@ export default function Navbar() {
                   </Link>
                 ))}
                 <div className="border-t border-slate-100 my-1" />
+                <Link to="/admission" className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-[#4F35D6] hover:bg-brand-50">
+                  Online Admission Form
+                </Link>
                 <Link to="/verify" className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-emerald-600 hover:bg-emerald-50">
                   <ShieldCheck className="w-4 h-4" /> Verify Certificate
                 </Link>
@@ -277,6 +280,7 @@ export default function Navbar() {
             ['/store', 'Store'],
             ['/labs', 'ATL Labs'],
             ['/locations', 'Locations'],
+            ['/admission', 'Admission'],
             ['/verify', 'Verify Certificate'],
             ['/contact', 'Contact'],
           ].map(([to, label]) => (
