@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Video, Calendar, Clock, ExternalLink, Radio } from 'lucide-react';
+import { Video, Calendar, Clock, ExternalLink, Radio, Copy } from 'lucide-react';
 import api from '../../api/axios';
 import { useRealtime } from '../../hooks/useRealtime';
+import { useToast } from '../../context/ToastContext';
 
 export default function StudentLiveClasses() {
   const [classes, setClasses] = useState([]);
+  const { showToast } = useToast();
 
   const load = () => api.get('/live-classes').then((r) => setClasses(r.data));
   useEffect(() => {
@@ -15,10 +17,20 @@ export default function StudentLiveClasses() {
   const joinClass = async (cls) => {
     try {
       const { data } = await api.post(`/live-classes/${cls._id}/join`);
+      showToast('Attendance marked! Opening meeting...');
       window.open(data.meetLink || cls.meetLink, '_blank', 'noopener,noreferrer');
       load();
     } catch {
       window.open(cls.meetLink, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  const copyLink = async (link) => {
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast('Meeting link copied!');
+    } catch {
+      showToast(link, 'info');
     }
   };
 
@@ -31,7 +43,7 @@ export default function StudentLiveClasses() {
 
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
         {classes.map((cls) => (
-          <div key={cls._id} className="bg-white rounded-2xl p-5 shadow-card border border-slate-100 flex flex-col justify-between space-y-4">
+          <div key={cls._id} className="bg-white rounded-2xl p-5 shadow-card border border-slate-100 card-pro flex flex-col justify-between space-y-4">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-1 rounded-lg bg-brand-50 text-[#4F35D6] text-[11px] font-bold">
@@ -57,18 +69,28 @@ export default function StudentLiveClasses() {
                   {cls.durationMinutes} mins • {cls.instructorName}
                 </div>
               </div>
+              <div className="text-[10px] font-mono text-slate-400 truncate">{cls.meetLink}</div>
             </div>
 
-            <button
-              onClick={() => joinClass(cls)}
-              className={`w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition ${
-                cls.status === 'live'
-                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                  : 'bg-[#4F35D6] hover:bg-[#4128B8] text-white'
-              }`}
-            >
-              <Video className="w-4 h-4" /> Join Google Meet <ExternalLink className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={() => joinClass(cls)}
+                className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                  cls.status === 'live'
+                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    : 'bg-[#4F35D6] hover:bg-[#4128B8] text-white'
+                }`}
+              >
+                <Video className="w-4 h-4" /> Join Meeting <ExternalLink className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => copyLink(cls.meetLink)}
+                className="px-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
+                title="Copy meeting link"
+              >
+                <Copy className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         ))}
       </div>

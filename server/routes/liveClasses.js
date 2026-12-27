@@ -5,13 +5,39 @@ import { emitDataUpdate } from '../utils/realtime.js';
 
 const router = express.Router();
 
+function normalizeMeetLink(raw = '') {
+  let link = String(raw).trim();
+  if (!link) return { error: 'Meeting link is required.' };
+  if (!/^https?:\/\//i.test(link)) {
+    link = `https://${link}`;
+  }
+  try {
+    const parsed = new URL(link);
+    const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname.toLowerCase();
+
+    if (host.includes('meet.google.com') && (path === '/new' || path === '/' || path === '')) {
+      return {
+        error:
+          'Do not use meet.google.com/new — it creates a separate empty meeting for every student. Click "Create Google Meet" first, then paste the generated room URL (e.g. https://meet.google.com/abc-defg-hij), or use "Generate Instant Room".',
+      };
+    }
+
+    return { link: parsed.toString() };
+  } catch {
+    return { error: 'Please enter a valid meeting URL (Google Meet, Zoom, or Jitsi).' };
+  }
+}
+
 router.get('/', async (req, res) => {
   try {
     const { status, category } = req.query;
     const filter = {};
     if (status && status !== 'All') filter.status = status;
     if (category && category !== 'All') filter.category = category;
-    const classes = await LiveClass.find(filter).sort({ scheduledAt: 1 });
+    const classes = await LiveClass.find(filter)
+      .populate('attendees', 'name email center')
+      .sort({ scheduledAt: -1 });
     res.json(classes);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -20,7 +46,27 @@ router.get('/', async (req, res) => {
 
 router.post('/', protect, adminOnly, async (req, res) => {
   try {
-    const liveClass = await LiveClass.create(req.body);
+    const { title, instructorName, meetLink, scheduledAt, durationMinutes } = req.body;
+    if (!title?.trim()) return res.status(400).json({ message: 'Class title is required.' });
+    if (!instructorName?.trim()) return res.status(400).json({ message: 'Instructor name is required.' });
+
+    const { link, error } = normalizeMeetLink(meetLink);
+    if (error) return res.status(400).json({ message: error });
+
+    const dateVal = scheduledAt ? new Date(scheduledAt) : new Date();
+    if (Number.isNaN(dateVal.getTime())) {
+      return res.status(400).json({ message: 'Please provide a valid date and time.' });
+    }
+
+    const liveClass = await LiveClass.create({
+      ...req.body,
+      title: title.trim(),
+      instructorName: instructorName.trim(),
+      meetLink: link,
+      scheduledAt: dateVal,
+      durationMinutes: Number(durationMinutes) || 60,
+    });
+
     emitDataUpdate(req, 'live-classes');
     res.status(201).json(liveClass);
   } catch (err) {
@@ -30,7 +76,27 @@ router.post('/', protect, adminOnly, async (req, res) => {
 
 router.put('/:id', protect, adminOnly, async (req, res) => {
   try {
-    const liveClass = await LiveClass.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const updates = { ...req.body };
+    if (updates.meetLink !== undefined) {
+      const { link, error } = normalizeMeetLink(updates.meetLink);
+      if (error) return res.status(400).json({ message: error });
+      updates.meetLink = link;
+    }
+    if (updates.scheduledAt) {
+      const d = new Date(updates.scheduledAt);
+      if (Number.isNaN(d.getTime())) {
+        return res.status(400).json({ message: 'Invalid schedule date/time.' });
+      }
+      updates.scheduledAt = d;
+    }
+    if (updates.durationMinutes !== undefined) {
+      updates.durationMinutes = Number(updates.durationMinutes) || 60;
+    }
+
+    const liveClass = await LiveClass.findByIdAndUpdate(req.params.id, updates, { new: true }).populate(
+      'attendees',
+      'name email center'
+    );
     if (!liveClass) return res.status(404).json({ message: 'Live class not found' });
     emitDataUpdate(req, 'live-classes');
     res.json(liveClass);
