@@ -14,6 +14,10 @@ import User from './models/User.js';
 import LiveClass from './models/LiveClass.js';
 import TestSeries from './models/TestSeries.js';
 import QuestionPaper from './models/QuestionPaper.js';
+import Event from './models/Event.js';
+import ProjectShowcase from './models/ProjectShowcase.js';
+import BlogPost from './models/BlogPost.js';
+import { securityHeaders, rateLimiter } from './middleware/security.js';
 
 import authRoutes from './routes/auth.js';
 import courseRoutes from './routes/courses.js';
@@ -28,12 +32,16 @@ import liveClassRoutes from './routes/liveClasses.js';
 import examRoutes from './routes/exams.js';
 import communityRoutes from './routes/community.js';
 import admissionRoutes from './routes/admissions.js';
+import academyRoutes from './routes/academy.js';
+import lmsRoutes from './routes/lms.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 dotenv.config();
 
 const app = express();
+app.use(securityHeaders);
+app.use(rateLimiter({ windowMs: 60_000, max: 400 }));
 app.use(cors());
 app.use(express.json());
 
@@ -80,6 +88,9 @@ app.get('/api/public/stats', async (req, res) => {
       liveClassesCount,
       testSeriesCount,
       questionPapersCount,
+      eventsCount,
+      projectsCount,
+      blogsCount,
       ratingAgg,
     ] = await Promise.all([
       Course.countDocuments(),
@@ -90,6 +101,9 @@ app.get('/api/public/stats', async (req, res) => {
       LiveClass.countDocuments(),
       TestSeries.countDocuments(),
       QuestionPaper.countDocuments(),
+      Event.countDocuments(),
+      ProjectShowcase.countDocuments({ status: 'approved' }),
+      BlogPost.countDocuments({ isPublished: true }),
       Course.aggregate([
         { $group: { _id: null, avgRating: { $avg: '$rating' }, totalEnrollments: { $sum: '$enrollmentsCount' } } },
       ]),
@@ -107,6 +121,9 @@ app.get('/api/public/stats', async (req, res) => {
       liveClassesCount,
       testSeriesCount,
       questionPapersCount,
+      eventsCount,
+      projectsCount,
+      blogsCount,
       totalEnrollments,
       avgRating,
     });
@@ -127,6 +144,8 @@ app.use('/api/enquiries', enquiryRoutes);
 app.use('/api/live-classes', liveClassRoutes);
 app.use('/api/exams', examRoutes);
 app.use('/api/admissions', admissionRoutes);
+app.use('/api/academy', academyRoutes);
+app.use('/api/lms', lmsRoutes);
 app.use('/api', communityRoutes);
 
 export default app;

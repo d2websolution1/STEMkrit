@@ -1,15 +1,36 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-react';
+import { Trash2, Plus, Minus, ShoppingBag, ArrowRight, Tag } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import api from '../../api/axios';
 import RazorpayModal from '../../components/RazorpayModal';
 
 export default function Cart() {
   const { items, updateQty, removeItem, clearCart, totalAmount } = useCart();
   const { user, refreshUser } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+
+  const discountAmount = appliedCoupon?.discountAmount || 0;
+  const hasPhysical = items.some((i) => i.itemType === 'product');
+  const shippingCharge = hasPhysical && totalAmount - discountAmount < 1000 ? 79 : 0;
+  const finalAmount = Math.max(0, totalAmount - discountAmount) + shippingCharge;
+
+  const applyCoupon = async () => {
+    try {
+      const { data } = await api.post('/academy/coupons/validate', { code: couponInput, amount: totalAmount });
+      setAppliedCoupon(data);
+      showToast(`Coupon ${data.coupon.code} applied! Saved ₹${data.discountAmount}`);
+    } catch (err) {
+      setAppliedCoupon(null);
+      showToast(err.response?.data?.message || 'Invalid coupon code', 'error');
+    }
+  };
 
   const handleCheckout = () => {
     if (!user) {
@@ -82,17 +103,37 @@ export default function Cart() {
             <div className="lg:col-span-4">
               <div className="bg-white rounded-3xl p-6 shadow-card border border-slate-100 space-y-4">
                 <h2 className="font-extrabold text-lg text-[#16163B]">Order Summary</h2>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Tag className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                      placeholder="Coupon (STEM20)"
+                      className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs font-mono uppercase"
+                    />
+                  </div>
+                  <button type="button" onClick={applyCoupon} className="px-3.5 py-2 rounded-xl bg-[#16163B] text-white text-xs font-bold">
+                    Apply
+                  </button>
+                </div>
                 <div className="flex justify-between text-sm text-slate-600">
                   <span>Subtotal</span>
                   <span className="font-bold text-[#16163B]">₹{totalAmount.toLocaleString('en-IN')}</span>
                 </div>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-sm text-emerald-600 font-bold">
+                    <span>Discount ({appliedCoupon?.coupon?.code})</span>
+                    <span>-₹{discountAmount.toLocaleString('en-IN')}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-sm text-slate-600">
-                  <span>Delivery / LMS Access</span>
-                  <span className="font-bold text-emerald-600">FREE</span>
+                  <span>Shipping</span>
+                  <span className="font-bold text-emerald-600">{shippingCharge === 0 ? 'FREE' : `₹${shippingCharge}`}</span>
                 </div>
                 <div className="pt-3 border-t border-slate-100 flex justify-between text-base font-extrabold text-[#16163B]">
-                  <span>Total</span>
-                  <span>₹{totalAmount.toLocaleString('en-IN')}</span>
+                  <span>Total (incl. GST)</span>
+                  <span>₹{finalAmount.toLocaleString('en-IN')}</span>
                 </div>
                 <button
                   onClick={handleCheckout}
@@ -110,7 +151,7 @@ export default function Cart() {
         open={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
         items={items}
-        totalAmount={totalAmount}
+        totalAmount={finalAmount}
         onSuccess={async () => {
           clearCart();
           setCheckoutOpen(false);

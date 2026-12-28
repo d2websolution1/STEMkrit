@@ -51,6 +51,19 @@ router.post('/progress', protect, async (req, res) => {
 
     if (!enrollment.completedLessons.includes(lessonId)) {
       enrollment.completedLessons.push(lessonId);
+      user.xp = (user.xp || 0) + 25;
+      const today = new Date().toDateString();
+      const last = user.lastStudyDate ? new Date(user.lastStudyDate).toDateString() : '';
+      if (last !== today) {
+        user.streakDays = (user.streakDays || 0) + 1;
+        user.lastStudyDate = new Date();
+      }
+      if (!user.badges.includes('First Lesson') && user.xp >= 25) {
+        user.badges.push('First Lesson');
+      }
+      if (!user.badges.includes('Rising Coder') && user.xp >= 150) {
+        user.badges.push('Rising Coder');
+      }
     }
 
     const totalLessons = course.modules.reduce((sum, m) => sum + m.lessons.length, 0);
@@ -62,6 +75,11 @@ router.post('/progress', protect, async (req, res) => {
 
     let certificate = null;
     if (enrollment.progress === 100) {
+      if (!user.badges.includes('Course Finisher')) {
+        user.badges.push('Course Finisher');
+        user.xp = (user.xp || 0) + 100;
+        await user.save();
+      }
       certificate = await Certificate.findOne({ student: user._id, course: course._id });
       if (!certificate) {
         certificate = await Certificate.create({

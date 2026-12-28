@@ -17,7 +17,16 @@ const liveClassSchema = new mongoose.Schema(
     center: { type: String, default: 'Online (All Centers)' },
     description: { type: String, default: '' },
     status: { type: String, enum: ['scheduled', 'live', 'completed'], default: 'scheduled' },
+    recordingUrl: { type: String, default: '' },
     attendees: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    chatMessages: [
+      {
+        userName: { type: String, required: true },
+        userRole: { type: String, default: 'student' },
+        text: { type: String, required: true },
+        sentAt: { type: Date, default: Date.now },
+      },
+    ],
   },
   { timestamps: true }
 );

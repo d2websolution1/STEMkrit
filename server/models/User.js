@@ -24,6 +24,17 @@ const userSchema = new mongoose.Schema(
     enrolledCourses: [enrollmentSchema],
     wishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Course' }],
     productWishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
+    xp: { type: Number, default: 120 },
+    streakDays: { type: Number, default: 3 },
+    lastStudyDate: { type: Date, default: Date.now },
+    badges: [{ type: String }],
+    recentlyViewedCourses: [
+      {
+        course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course' },
+        viewedAt: { type: Date, default: Date.now },
+      },
+    ],
+    parentAccessCode: { type: String, default: 'PAR-2026' },
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true }

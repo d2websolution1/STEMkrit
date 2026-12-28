@@ -16,6 +16,15 @@ import Discussion from '../models/Discussion.js';
 import Testimonial from '../models/Testimonial.js';
 import Admission from '../models/Admission.js';
 import FeePayment from '../models/FeePayment.js';
+import Event from '../models/Event.js';
+import BlogPost from '../models/BlogPost.js';
+import Career from '../models/Career.js';
+import GalleryItem from '../models/GalleryItem.js';
+import ProjectShowcase from '../models/ProjectShowcase.js';
+import Assignment from '../models/Assignment.js';
+import Coupon from '../models/Coupon.js';
+import Notification from '../models/Notification.js';
+import SiteSettings from '../models/SiteSettings.js';
 
 const SAMPLE_VIDEOS = [
   'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
@@ -611,6 +620,7 @@ export async function seedDatabase() {
   await seedGMeetAndExams();
   await seedCommunityData();
   await seedAdmissionsAndFees();
+  await seedExtendedPlatformData();
 }
 
 async function seedGMeetAndExams() {
@@ -983,4 +993,205 @@ async function seedAdmissionsAndFees() {
       remarks: 'Annual fee paid in full',
     },
   ]);
+}
+
+async function seedExtendedPlatformData() {
+  if ((await SiteSettings.countDocuments()) === 0) {
+    await SiteSettings.create({ key: 'default' });
+  }
+
+  if ((await Coupon.countDocuments()) === 0) {
+    await Coupon.insertMany([
+      { code: 'STEM20', description: '20% OFF on Courses & STEAM Kits', discountPercent: 20, maxDiscount: 1500, minAmount: 499 },
+      { code: 'ROBOTICS15', description: '15% OFF on Robotics & ATL Hardware Kits', discountPercent: 15, maxDiscount: 1000, minAmount: 999 },
+    ]);
+  }
+
+  if ((await Event.countDocuments()) === 0) {
+    const day = 86400000;
+    await Event.insertMany([
+      {
+        title: 'National Robotics & Drone Hackathon 2026',
+        type: 'Hackathon',
+        description: '48-hour hands-on innovation challenge building autonomous rovers, IoT prototypes, and smart city solutions.',
+        date: new Date(Date.now() + 10 * day),
+        timeLabel: '9:30 AM - 5:30 PM',
+        center: 'Noida',
+        price: 0,
+        seats: 80,
+        image: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=900&q=80',
+        status: 'upcoming',
+      },
+      {
+        title: 'AI & Generative Coding Weekend Workshop',
+        type: 'Workshop',
+        description: 'Build your own Python AI chatbot and computer vision detector in a guided mentor workshop.',
+        date: new Date(Date.now() + 18 * day),
+        timeLabel: '10:30 AM - 2:00 PM',
+        center: 'Gurugram',
+        price: 299,
+        seats: 50,
+        image: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=900&q=80',
+        status: 'upcoming',
+      },
+      {
+        title: '3D Printing & Rapid Prototyping Open House',
+        type: 'Seminar',
+        description: 'Experience FDM 3D printers, laser cutters, and Arduino stations inside our ATL Lab.',
+        date: new Date(Date.now() - 12 * day),
+        timeLabel: '11:00 AM - 3:00 PM',
+        center: 'Delhi',
+        price: 0,
+        seats: 60,
+        image: 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=900&q=80',
+        status: 'completed',
+      },
+    ]);
+  }
+
+  if ((await BlogPost.countDocuments()) === 0) {
+    await BlogPost.insertMany([
+      {
+        title: 'How Atal Tinkering Labs (ATL) Are Transforming School Education in India',
+        slug: 'how-atl-labs-transform-school-education',
+        excerpt: 'Hands-on robotics, 3D printing, and design thinking prepare students for 21st-century engineering careers.',
+        content:
+          'Atal Tinkering Labs (ATL) shift classrooms from passive memorization to active invention. At STEMkrit centers across Noida, Gurugram, Delhi, and Lucknow, students experiment with Arduino, ESP32, sensors, and 3D printers every week—building real prototypes that solve local community challenges.',
+        category: 'ATL & STEAM Labs',
+        author: 'Dr. Vikram Mehta',
+        tags: ['ATL Lab', 'Robotics', 'NEP 2020'],
+        image: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=900&q=80',
+      },
+      {
+        title: 'Top 5 Beginner AI & Robotics Projects Every Student Should Build in 2026',
+        slug: 'top-5-ai-robotics-projects-2026',
+        excerpt: 'From ultrasonic obstacle-avoiding rovers to smart irrigation IoT monitors and Python voice assistants.',
+        content:
+          'Starting your STEAM journey does not require expensive equipment. Begin with an Arduino obstacle-avoiding car, upgrade to an ESP32 Wi-Fi weather station, train a simple Python image classifier, and showcase your build in the STEMkrit Student Project Showcase.',
+        category: 'AI & Robotics',
+        author: 'Prof. Ananya Iyer',
+        tags: ['AI', 'Arduino', 'Projects'],
+        image: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=900&q=80',
+      },
+      {
+        title: 'Why MERN Stack Remains the #1 Career Path for Young Web Developers',
+        slug: 'mern-stack-career-roadmap-2026',
+        excerpt: 'React, Node.js, Express, and MongoDB let you build complete full-stack web apps using one language: JavaScript.',
+        content:
+          'Companies love engineers who understand both polished frontend UX and scalable cloud APIs. With MongoDB Atlas, Express REST APIs, React 18, and Tailwind CSS, STEMkrit learners ship real SaaS dashboards, LMS platforms, and e-commerce stores.',
+        category: 'Web Development',
+        author: 'Arjun Verma',
+        tags: ['MERN', 'React', 'Careers'],
+        image: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=900&q=80',
+      },
+    ]);
+  }
+
+  if ((await Career.countDocuments()) === 0) {
+    await Career.insertMany([
+      {
+        title: 'Robotics & ATL Lab Trainer',
+        department: 'ATL & Hardware Labs',
+        location: 'Noida',
+        type: 'Full-Time',
+        salaryRange: '₹4.5L - ₹7.5L PA',
+        description: 'Lead hands-on Arduino, ESP32, 3D printing, and robotics classes for school & college learners.',
+        requirements: ['B.Tech / Diploma in ECE, ME, or Robotics', 'Hands-on Arduino & IoT experience', 'Strong mentoring passion'],
+      },
+      {
+        title: 'Full-Stack MERN Instructor',
+        department: 'Coding & LMS',
+        location: 'Gurugram / Remote',
+        type: 'Full-Time',
+        salaryRange: '₹6L - ₹12L PA',
+        description: 'Teach React, Node.js, Express, and MongoDB through live Google Meet workshops and real projects.',
+        requirements: ['2+ years MERN stack experience', 'Portfolio of deployed apps', 'Clear communication skills'],
+      },
+    ]);
+  }
+
+  if ((await GalleryItem.countDocuments()) === 0) {
+    await GalleryItem.insertMany([
+      { title: 'Noida ATL Robotics Workbench', category: 'ATL Labs', mediaType: 'image', center: 'Noida', url: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=900&q=80', caption: 'Students prototyping autonomous rovers' },
+      { title: 'AI Coding Bootcamp', category: 'Workshops', mediaType: 'image', center: 'Gurugram', url: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=900&q=80', caption: 'Collaborative weekend workshop' },
+      { title: 'ICT Digital Classroom', category: 'Campus', mediaType: 'image', center: 'Delhi', url: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=80', caption: 'High-spec coding lab' },
+      { title: '3D Printing Studio', category: 'ATL Labs', mediaType: 'image', center: 'Lucknow', url: 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=900&q=80', caption: 'Rapid prototyping with PLA filaments' },
+    ]);
+  }
+
+  if ((await ProjectShowcase.countDocuments()) === 0) {
+    await ProjectShowcase.insertMany([
+      {
+        studentName: 'Aarav Sharma',
+        center: 'Noida',
+        title: 'Autonomous Obstacle Avoiding Mars Rover',
+        category: 'Robotics & IoT',
+        description: 'Arduino Uno + HC-SR04 ultrasonic sensor rover with L298N motor driver and Bluetooth override app.',
+        image: 'https://images.unsplash.com/photo-1561557944-6e7860d1a7eb?auto=format&fit=crop&w=800&q=80',
+        likes: 42,
+        status: 'approved',
+      },
+      {
+        studentName: 'Riya Sharma',
+        center: 'Gurugram',
+        title: 'AI Smart Plant Irrigation Monitor',
+        category: 'AI & Machine Learning',
+        description: 'ESP32 soil moisture telemetry dashboard sending instant watering alerts.',
+        image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80',
+        likes: 36,
+        status: 'approved',
+      },
+      {
+        studentName: 'Aman Kumar',
+        center: 'Delhi',
+        title: 'Real-Time MERN Quiz & Exam Portal',
+        category: 'Web Development',
+        description: 'Full-stack timed assessment engine with instant scorecards and MongoDB analytics.',
+        image: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80',
+        likes: 29,
+        status: 'approved',
+      },
+    ]);
+  }
+
+  if ((await Assignment.countDocuments()) === 0) {
+    const reactCourse = await Course.findOne({ slug: 'react-js-complete-course' });
+    const day = 86400000;
+    await Assignment.insertMany([
+      {
+        title: 'Build a Responsive Todo & Notes App in React',
+        course: reactCourse?._id,
+        courseTitle: reactCourse?.title || 'React JS Complete Course',
+        description: 'Create a functional React component using useState and useEffect with localStorage persistence and Tailwind styling.',
+        dueDate: new Date(Date.now() + 7 * day),
+        maxMarks: 100,
+      },
+      {
+        title: 'Arduino Ultrasonic Distance Meter Circuit Report',
+        courseTitle: 'Robotics & Arduino Mastery',
+        description: 'Submit wiring diagram photo and Arduino sketch reading distance in cm on Serial Monitor.',
+        dueDate: new Date(Date.now() + 12 * day),
+        maxMarks: 50,
+      },
+    ]);
+  }
+
+  if ((await Notification.countDocuments()) === 0) {
+    await Notification.insertMany([
+      {
+        roleScope: 'all',
+        title: 'Welcome to STEMkrit 2026!',
+        message: 'Use coupon code STEM20 for 20% OFF on courses and robotics kits. Check out our new AI Assistant & Virtual Classroom!',
+        type: 'announcement',
+        link: '/store',
+      },
+      {
+        roleScope: 'student',
+        title: 'New Live Class & Test Series Ready',
+        message: 'Join the upcoming Google Meet workshop and test your skills in our timed examination portal.',
+        type: 'live_class',
+        link: '/student/live-classes',
+      },
+    ]);
+  }
 }

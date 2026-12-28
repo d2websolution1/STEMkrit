@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Video, Calendar, Clock, ExternalLink, Radio, Copy } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Video, Calendar, Clock, ExternalLink, Radio, Copy, MessageSquare } from 'lucide-react';
 import api from '../../api/axios';
 import { useRealtime } from '../../hooks/useRealtime';
 import { useToast } from '../../context/ToastContext';
@@ -90,6 +91,13 @@ export default function StudentLiveClasses() {
               >
                 <Copy className="w-4 h-4" />
               </button>
+              <Link
+                to={`/student/classroom/${cls._id}`}
+                className="px-3 rounded-xl border border-brand-200 bg-brand-50 text-[#4F35D6] flex items-center justify-center hover:bg-brand-100"
+                title="Open Virtual Classroom & Live Chat"
+              >
+                <MessageSquare className="w-4 h-4" />
+              </Link>
             </div>
           </div>
         ))}

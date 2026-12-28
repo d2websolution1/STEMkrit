@@ -11,6 +11,7 @@ const locationSchema = new mongoose.Schema(
     labsAvailable: [{ type: String }],
     studentsCount: { type: Number, default: 2500 },
     centerHead: { type: String, default: 'Center Director' },
+    mapEmbedUrl: { type: String, default: '' },
     image: { type: String, default: '' },
     isActive: { type: Boolean, default: true },
   },

@@ -1,5 +1,6 @@
 import express from 'express';
 import LiveClass from '../models/LiveClass.js';
+import Notification from '../models/Notification.js';
 import { protect, adminOnly } from '../middleware/auth.js';
 import { emitDataUpdate } from '../utils/realtime.js';
 
@@ -67,7 +68,16 @@ router.post('/', protect, adminOnly, async (req, res) => {
       durationMinutes: Number(durationMinutes) || 60,
     });
 
+    await Notification.create({
+      roleScope: 'student',
+      title: `Live Class Scheduled: ${liveClass.title}`,
+      message: `${liveClass.instructorName} • ${dateVal.toLocaleString()} (${liveClass.durationMinutes} mins)`,
+      type: 'live_class',
+      link: `/student/classroom/${liveClass._id}`,
+    });
+
     emitDataUpdate(req, 'live-classes');
+    emitDataUpdate(req, 'notifications');
     res.status(201).json(liveClass);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -117,6 +127,26 @@ router.post('/:id/join', protect, async (req, res) => {
     res.json({ meetLink: liveClass.meetLink, attendeesCount: liveClass.attendees.length });
   } catch (err) {
     res.status(500).json({ message: err.message });
+  }
+});
+
+router.post('/:id/chat', protect, async (req, res) => {
+  try {
+    const text = String(req.body.text || '').trim();
+    if (!text) return res.status(400).json({ message: 'Message cannot be empty.' });
+    const liveClass = await LiveClass.findById(req.params.id);
+    if (!liveClass) return res.status(404).json({ message: 'Live class not found' });
+    liveClass.chatMessages.push({
+      userName: req.user.name,
+      userRole: req.user.role,
+      text,
+      sentAt: new Date(),
+    });
+    await liveClass.save();
+    emitDataUpdate(req, 'live-classes');
+    res.status(201).json(liveClass.chatMessages);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
   }
 });
 

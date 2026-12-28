@@ -101,6 +101,27 @@ export default function Navbar() {
                 <Link to="/admission" className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-[#4F35D6] hover:bg-brand-50">
                   Online Admission Form
                 </Link>
+                <Link to="/parent-portal" className="block px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-brand-50 hover:text-[#4F35D6]">
+                  Parent Portal
+                </Link>
+                <Link to="/events" className="block px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-brand-50 hover:text-[#4F35D6]">
+                  Events &amp; Workshops
+                </Link>
+                <Link to="/showcase" className="block px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-brand-50 hover:text-[#4F35D6]">
+                  Student Project Showcase
+                </Link>
+                <Link to="/gallery" className="block px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-brand-50 hover:text-[#4F35D6]">
+                  Campus Gallery
+                </Link>
+                <Link to="/mentors" className="block px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-brand-50 hover:text-[#4F35D6]">
+                  Our Mentors
+                </Link>
+                <Link to="/blog" className="block px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-brand-50 hover:text-[#4F35D6]">
+                  Blog &amp; News
+                </Link>
+                <Link to="/careers" className="block px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-brand-50 hover:text-[#4F35D6]">
+                  Careers &amp; Hiring
+                </Link>
                 <Link to="/verify" className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-emerald-600 hover:bg-emerald-50">
                   <ShieldCheck className="w-4 h-4" /> Verify Certificate
                 </Link>
