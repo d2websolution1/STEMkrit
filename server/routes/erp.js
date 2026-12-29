@@ -1,0 +1,519 @@
+import express from 'express';
+import bcrypt from 'bcryptjs';
+import Attendance from '../models/Attendance.js';
+import LeaveRequest from '../models/LeaveRequest.js';
+import PayrollSlip from '../models/PayrollSlip.js';
+import StaffTask from '../models/StaffTask.js';
+import Timetable from '../models/Timetable.js';
+import Transport from '../models/Transport.js';
+import LibraryBook from '../models/LibraryBook.js';
+import User from '../models/User.js';
+import Notification from '../models/Notification.js';
+import { protect } from '../middleware/auth.js';
+import { emitDataUpdate } from '../utils/realtime.js';
+
+const router = express.Router();
+
+const MANAGER_ROLES = ['admin', 'branch_admin', 'hr_manager', 'accountant'];
+const TEACHER_ROLES = ['admin', 'branch_admin', 'teacher', 'instructor'];
+
+function allowRoles(roles) {
+  return (req, res, next) => {
+    if (req.user && roles.includes(req.user.role)) return next();
+    return res.status(403).json({ message: 'Access denied for your role.' });
+  };
+}
+
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function formatMonthLabel(monthStr) {
+  const [y, m] = monthStr.split('-').map(Number);
+  const d = new Date(y, (m || 1) - 1, 1);
+  return d.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+}
+
+// --- EMPLOYEES / STAFF / TEACHERS DIRECTORY ---
+router.get('/employees', protect, allowRoles([...MANAGER_ROLES, 'teacher', 'instructor']), async (req, res) => {
+  try {
+    const filter = { role: { $in: ['teacher', 'instructor', 'staff', 'hr_manager', 'accountant', 'branch_admin'] } };
+    if (req.query.role) filter.role = req.query.role;
+    const employees = await User.find(filter).select('-password').sort({ createdAt: -1 });
+    res.json(employees);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+router.post('/employees', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    const {
+      name,
+      email,
+      password,
+      role = 'staff',
+      phone = '',
+      center = 'Noida',
+      designation = 'Executive',
+      department = 'Operations',
+      basicSalary = 15000,
+      hra = 2500,
+      conveyance = 1000,
+      allowances = 1000,
+    } = req.body;
+    const existing = await User.findOne({ email: String(email).toLowerCase() });
+    if (existing) return res.status(400).json({ message: 'Email already exists.' });
+    const hashed = await bcrypt.hash(password || 'stemkrit123', 10);
+    const emp = await User.create({
+      name,
+      email: String(email).toLowerCase(),
+      password: hashed,
+      role,
+      phone,
+      center,
+      employeeId: `EMP-${Math.floor(1000 + Math.random() * 9000)}`,
+      designation,
+      department,
+      basicSalary: Number(basicSalary) || 0,
+      hra: Number(hra) || 0,
+      conveyance: Number(conveyance) || 0,
+      allowances: Number(allowances) || 0,
+    });
+    emitDataUpdate(req, 'employees');
+    res.status(201).json(emp);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.put('/employees/:id/salary', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    const emp = await User.findByIdAndUpdate(
+      req.params.id,
+      {
+        basicSalary: Number(req.body.basicSalary) || 0,
+        hra: Number(req.body.hra) || 0,
+        conveyance: Number(req.body.conveyance) || 0,
+        allowances: Number(req.body.allowances) || 0,
+        designation: req.body.designation,
+      },
+      { new: true }
+    ).select('-password');
+    emitDataUpdate(req, 'employees');
+    res.json(emp);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+// --- ATTENDANCE MANAGEMENT ---
+router.get('/attendance', protect, allowRoles([...MANAGER_ROLES, 'teacher', 'instructor']), async (req, res) => {
+  try {
+    const { dateKey, subjectType, center } = req.query;
+    const filter = {};
+    if (dateKey) filter.dateKey = dateKey;
+    if (subjectType && subjectType !== 'All') filter.subjectType = subjectType;
+    if (center && center !== 'All') filter.center = center;
+    const records = await Attendance.find(filter).sort({ createdAt: -1 }).limit(200);
+    const presentCount = records.filter((r) => r.status === 'present').length;
+    const lateCount = records.filter((r) => r.status === 'late').length;
+    const absentCount = records.filter((r) => r.status === 'absent').length;
+    const rate = records.length ? Math.round(((presentCount + lateCount) / records.length) * 100) : 0;
+
+    res.json({
+      records,
+      summary: { total: records.length, presentCount, lateCount, absentCount, rate },
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+router.get('/attendance/my', protect, async (req, res) => {
+  try {
+    const records = await Attendance.find({
+      $or: [{ user: req.user._id }, { userEmail: req.user.email }],
+    }).sort({ dateKey: -1, createdAt: -1 });
+
+    const present = records.filter((r) => r.status === 'present' || r.status === 'late').length;
+    const rate = records.length ? Math.round((present / records.length) * 100) : 100;
+    const todayRec = records.find((r) => r.dateKey === todayKey()) || null;
+    res.json({ records, rate, todayRecord: todayRec });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+router.post('/attendance/mark', protect, allowRoles(TEACHER_ROLES), async (req, res) => {
+  try {
+    const { userId, userName, userEmail, subjectType = 'student', center = 'Noida', batch = 'General', status = 'present', dateKey = todayKey(), method = 'manual' } = req.body;
+    const rec = await Attendance.findOneAndUpdate(
+      { userEmail: userEmail || undefined, userName, dateKey, subjectType },
+      {
+        user: userId || undefined,
+        userName,
+        userEmail: userEmail || '',
+        role: subjectType,
+        subjectType,
+        center,
+        batch,
+        dateKey,
+        status,
+        method,
+        markedByName: req.user.name,
+        checkIn: status === 'present' || status === 'late' ? new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+      },
+      { new: true, upsert: true }
+    );
+    emitDataUpdate(req, 'attendance');
+    res.status(201).json(rec);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.post('/attendance/punch', protect, async (req, res) => {
+  try {
+    const { action } = req.body; // 'in' | 'out'
+    const key = todayKey();
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const subjectType = ['teacher', 'instructor'].includes(req.user.role) ? 'teacher' : 'staff';
+
+    let rec = await Attendance.findOne({ user: req.user._id, dateKey: key });
+    if (action === 'in') {
+      const hour = new Date().getHours();
+      const status = hour >= 10 ? 'late' : 'present';
+      if (!rec) {
+        rec = await Attendance.create({
+          user: req.user._id,
+          userName: req.user.name,
+          userEmail: req.user.email,
+          role: req.user.role,
+          subjectType,
+          center: req.user.center || 'Noida',
+          dateKey: key,
+          status,
+          checkIn: nowTime,
+          method: req.body.method || 'self',
+          markedByName: req.user.name,
+        });
+      }
+    } else if (action === 'out' && rec) {
+      rec.checkOut = nowTime;
+      const ms = Date.now() - new Date(rec.createdAt).getTime();
+      rec.workingHours = Math.max(0.1, Number((ms / 3600000).toFixed(2)));
+      await rec.save();
+    }
+    emitDataUpdate(req, 'attendance');
+    res.json(rec);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+// --- LEAVE MANAGEMENT ---
+router.get('/leaves', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    const leaves = await LeaveRequest.find().sort({ createdAt: -1 });
+    res.json(leaves);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+router.get('/leaves/my', protect, async (req, res) => {
+  try {
+    const leaves = await LeaveRequest.find({ user: req.user._id }).sort({ createdAt: -1 });
+    res.json(leaves);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+router.post('/leaves', protect, async (req, res) => {
+  try {
+    const start = new Date(req.body.startDate);
+    const end = new Date(req.body.endDate);
+    const days = Math.max(1, Math.round((end - start) / 86400000) + 1);
+    const leave = await LeaveRequest.create({
+      user: req.user._id,
+      userName: req.user.name,
+      userEmail: req.user.email,
+      role: req.user.role,
+      center: req.user.center || 'Noida',
+      leaveType: req.body.leaveType || 'Casual',
+      startDate: start,
+      endDate: end,
+      days,
+      reason: req.body.reason,
+    });
+    await Notification.create({
+      roleScope: 'admin',
+      title: `Leave Request: ${req.user.name}`,
+      message: `${days} day(s) ${leave.leaveType} leave (${req.user.role})`,
+      type: 'announcement',
+      link: '/admin/leaves',
+    });
+    emitDataUpdate(req, 'leaves');
+    res.status(201).json(leave);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.put('/leaves/:id/status', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    const leave = await LeaveRequest.findByIdAndUpdate(
+      req.params.id,
+      { status: req.body.status, reviewedBy: req.user.name },
+      { new: true }
+    );
+    if (!leave) return res.status(404).json({ message: 'Leave not found' });
+    await Notification.create({
+      recipient: leave.user,
+      roleScope: 'user',
+      title: `Leave ${req.body.status.toUpperCase()}`,
+      message: `Your ${leave.leaveType} leave (${leave.days} day(s)) was ${req.body.status} by ${req.user.name}.`,
+      type: 'announcement',
+    });
+    emitDataUpdate(req, 'leaves');
+    res.json(leave);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+// --- HR & PAYROLL MANAGEMENT ---
+router.get('/payroll', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    const slips = await PayrollSlip.find().sort({ month: -1, createdAt: -1 });
+    const summary = {
+      totalGross: slips.reduce((s, x) => s + (x.grossEarnings || 0), 0),
+      totalDeductions: slips.reduce((s, x) => s + (x.totalDeductions || 0), 0),
+      totalNet: slips.reduce((s, x) => s + (x.netSalary || 0), 0),
+      paidTotal: slips.filter((x) => x.status === 'paid').reduce((s, x) => s + (x.netSalary || 0), 0),
+      pendingCount: slips.filter((x) => x.status !== 'paid').length,
+    };
+    res.json({ slips, summary });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+router.get('/payroll/my', protect, async (req, res) => {
+  try {
+    const slips = await PayrollSlip.find({
+      $or: [{ employee: req.user._id }, { employeeEmail: req.user.email }],
+    }).sort({ month: -1, createdAt: -1 });
+    res.json(slips);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+router.post('/payroll/generate', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    const month = req.body.month || todayKey().slice(0, 7);
+    const monthLabel = formatMonthLabel(month);
+    const employees = await User.find({
+      role: { $in: ['teacher', 'instructor', 'staff', 'hr_manager', 'accountant', 'branch_admin'] },
+    });
+
+    let createdCount = 0;
+    for (const emp of employees) {
+      const exists = await PayrollSlip.findOne({ employee: emp._id, month });
+      if (exists) continue;
+
+      const basicSalary = emp.basicSalary || (emp.role === 'staff' ? 14000 : 20000);
+      const hra = emp.hra || (emp.role === 'staff' ? 2000 : 3000);
+      const conveyance = emp.conveyance || 0;
+      const allowances = emp.allowances || (emp.role === 'staff' ? 1500 : 2000);
+      const bonus = Number(req.body.bonus || 0);
+      const leaveDeduction = 500;
+      const grossEarnings = basicSalary + hra + conveyance + allowances + bonus;
+      const totalDeductions = leaveDeduction;
+      const netSalary = Math.max(0, grossEarnings - totalDeductions);
+
+      await PayrollSlip.create({
+        slipNumber: `PAY-${month.replace('-', '')}-${Math.floor(1000 + Math.random() * 9000)}`,
+        employee: emp._id,
+        employeeName: emp.name,
+        employeeEmail: emp.email,
+        employeeId: emp.employeeId || 'EMP-1001',
+        designation: emp.designation || (emp.role === 'staff' ? 'Academy Staff' : 'Teacher'),
+        role: emp.role,
+        center: emp.center || 'Noida',
+        month,
+        monthLabel,
+        basicSalary,
+        hra,
+        conveyance,
+        allowances,
+        bonus,
+        leaveDeduction,
+        grossEarnings,
+        totalDeductions,
+        netSalary,
+        status: 'pending',
+      });
+      createdCount += 1;
+    }
+
+    emitDataUpdate(req, 'payroll');
+    res.status(201).json({ message: `Generated ${createdCount} payroll slip(s) for ${monthLabel}.`, createdCount });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.put('/payroll/:id/status', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    const updates = { status: req.body.status };
+    if (req.body.paymentMode) updates.paymentMode = req.body.paymentMode;
+    if (req.body.status === 'paid') updates.paymentDate = new Date();
+    const slip = await PayrollSlip.findByIdAndUpdate(req.params.id, updates, { new: true });
+    if (!slip) return res.status(404).json({ message: 'Slip not found' });
+    emitDataUpdate(req, 'payroll');
+    res.json(slip);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+// --- STAFF TASKS ---
+router.get('/tasks', protect, async (req, res) => {
+  try {
+    const filter = MANAGER_ROLES.includes(req.user.role)
+      ? {}
+      : { $or: [{ assignedTo: req.user._id }, { assignedToName: 'All Staff' }] };
+    const tasks = await StaffTask.find(filter).sort({ createdAt: -1 });
+    res.json(tasks);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+router.post('/tasks', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    const task = await StaffTask.create(req.body);
+    emitDataUpdate(req, 'tasks');
+    res.status(201).json(task);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.put('/tasks/:id', protect, async (req, res) => {
+  try {
+    const task = await StaffTask.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    emitDataUpdate(req, 'tasks');
+    res.json(task);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.delete('/tasks/:id', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    await StaffTask.findByIdAndDelete(req.params.id);
+    emitDataUpdate(req, 'tasks');
+    res.json({ message: 'Task deleted' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// --- TIMETABLE ---
+router.get('/timetable', async (req, res) => {
+  try {
+    const items = await Timetable.find().sort({ dayOfWeek: 1, startTime: 1 });
+    res.json(items);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+router.post('/timetable', protect, allowRoles(TEACHER_ROLES), async (req, res) => {
+  try {
+    const item = await Timetable.create(req.body);
+    emitDataUpdate(req, 'timetable');
+    res.status(201).json(item);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.delete('/timetable/:id', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    await Timetable.findByIdAndDelete(req.params.id);
+    emitDataUpdate(req, 'timetable');
+    res.json({ message: 'Deleted' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// --- TRANSPORT ---
+router.get('/transport', protect, async (req, res) => {
+  try {
+    res.json(await Transport.find().sort({ createdAt: -1 }));
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+router.post('/transport', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    const item = await Transport.create(req.body);
+    emitDataUpdate(req, 'transport');
+    res.status(201).json(item);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.delete('/transport/:id', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    await Transport.findByIdAndDelete(req.params.id);
+    res.json({ message: 'Deleted' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// --- LIBRARY ---
+router.get('/library', protect, async (req, res) => {
+  try {
+    res.json(await LibraryBook.find().sort({ createdAt: -1 }));
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+router.post('/library', protect, allowRoles([...MANAGER_ROLES, 'staff']), async (req, res) => {
+  try {
+    const book = await LibraryBook.create({ ...req.body, availableCopies: req.body.totalCopies || 10 });
+    emitDataUpdate(req, 'library');
+    res.status(201).json(book);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.post('/library/:id/issue', protect, allowRoles([...MANAGER_ROLES, 'staff']), async (req, res) => {
+  try {
+    const book = await LibraryBook.findById(req.params.id);
+    if (!book || book.availableCopies <= 0) {
+      return res.status(400).json({ message: 'No copies available.' });
+    }
+    book.issuedRecords.push({ borrowerName: req.body.borrowerName, borrowerEmail: req.body.borrowerEmail || '' });
+    book.availableCopies -= 1;
+    await book.save();
+    res.json(book);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+export default router;

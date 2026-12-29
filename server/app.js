@@ -34,6 +34,7 @@ import communityRoutes from './routes/community.js';
 import admissionRoutes from './routes/admissions.js';
 import academyRoutes from './routes/academy.js';
 import lmsRoutes from './routes/lms.js';
+import erpRoutes from './routes/erp.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '.env') });
@@ -146,6 +147,7 @@ app.use('/api/exams', examRoutes);
 app.use('/api/admissions', admissionRoutes);
 app.use('/api/academy', academyRoutes);
 app.use('/api/lms', lmsRoutes);
+app.use('/api/erp', erpRoutes);
 app.use('/api', communityRoutes);
 
 export default app;

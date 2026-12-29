@@ -41,6 +41,9 @@ import AdminLiveClasses from './pages/admin/AdminLiveClasses';
 import AdminTestSeries from './pages/admin/AdminTestSeries';
 import AdminExamResults from './pages/admin/AdminExamResults';
 import AdminAdmissions from './pages/admin/AdminAdmissions';
+import AdminAttendance from './pages/admin/AdminAttendance';
+import AdminPayroll from './pages/admin/AdminPayroll';
+import { AdminLeaves, AdminStaffManagement, AdminERPOperations } from './pages/admin/AdminERPModules';
 import {
   AdminEvents,
   AdminMarketing,
@@ -64,6 +67,17 @@ import ExamRunner from './pages/student/ExamRunner';
 import StudentFees from './pages/student/StudentFees';
 import VirtualClassroom from './pages/student/VirtualClassroom';
 import { StudentAssignments, StudentNotifications } from './pages/student/StudentExtras';
+import { StaffAttendanceHistory, StaffDashboard, StaffLibraryDesk } from './pages/staff/StaffPortal';
+import StaffLayout from './pages/staff/StaffLayout';
+import TeacherLayout from './pages/teacher/TeacherLayout';
+import {
+  TeacherDashboard,
+  TeacherAttendance,
+  TeacherCourses,
+  TeacherSchedule,
+  EmployeeSalaryPage,
+  EmployeeLeavesPage,
+} from './pages/teacher/TeacherPortal';
 import {
   StudentCourses,
   StudentOrders,
@@ -123,7 +137,7 @@ export default function App() {
             <Route
               path="/admin"
               element={
-                <ProtectedRoute role="admin">
+                <ProtectedRoute roles={['admin', 'branch_admin', 'hr_manager', 'accountant']}>
                   <AdminLayout />
                 </ProtectedRoute>
               }
@@ -136,6 +150,11 @@ export default function App() {
               <Route path="store" element={<AdminStore />} />
               <Route path="orders" element={<AdminOrders />} />
               <Route path="admissions" element={<AdminAdmissions />} />
+              <Route path="attendance" element={<AdminAttendance />} />
+              <Route path="payroll" element={<AdminPayroll />} />
+              <Route path="leaves" element={<AdminLeaves />} />
+              <Route path="staff" element={<AdminStaffManagement />} />
+              <Route path="erp" element={<AdminERPOperations />} />
               <Route path="events" element={<AdminEvents />} />
               <Route path="assignments" element={<AdminAssignments />} />
               <Route path="projects" element={<AdminProjectsModeration />} />
@@ -149,11 +168,47 @@ export default function App() {
               <Route path="enquiries" element={<AdminEnquiries />} />
             </Route>
 
+            {/* Teacher Panel Module */}
+            <Route
+              path="/teacher"
+              element={
+                <ProtectedRoute roles={['teacher', 'instructor', 'admin']}>
+                  <TeacherLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<TeacherDashboard />} />
+              <Route path="courses" element={<TeacherCourses />} />
+              <Route path="attendance" element={<TeacherAttendance />} />
+              <Route path="schedule" element={<TeacherSchedule />} />
+              <Route path="live-classes" element={<StudentLiveClasses />} />
+              <Route path="salary" element={<EmployeeSalaryPage />} />
+              <Route path="leaves" element={<EmployeeLeavesPage />} />
+            </Route>
+
+            {/* Staff & HR Panel Module */}
+            <Route
+              path="/staff"
+              element={
+                <ProtectedRoute roles={['staff', 'hr_manager', 'accountant', 'admin']}>
+                  <StaffLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<StaffDashboard />} />
+              <Route path="attendance" element={<StaffAttendanceHistory />} />
+              <Route path="tasks" element={<StaffDashboard />} />
+              <Route path="leaves" element={<EmployeeLeavesPage />} />
+              <Route path="schedule" element={<TeacherSchedule />} />
+              <Route path="library" element={<StaffLibraryDesk />} />
+              <Route path="salary" element={<EmployeeSalaryPage />} />
+            </Route>
+
             {/* Student Panel Module */}
             <Route
               path="/student"
               element={
-                <ProtectedRoute role="student">
+                <ProtectedRoute roles={['student', 'admin']}>
                   <StudentLayout />
                 </ProtectedRoute>
               }
@@ -161,6 +216,7 @@ export default function App() {
               <Route index element={<StudentDashboard />} />
               <Route path="courses" element={<StudentCourses />} />
               <Route path="live-classes" element={<StudentLiveClasses />} />
+              <Route path="attendance" element={<StaffAttendanceHistory />} />
               <Route path="classroom/:classId" element={<VirtualClassroom />} />
               <Route path="assignments" element={<StudentAssignments />} />
               <Route path="notifications" element={<StudentNotifications />} />

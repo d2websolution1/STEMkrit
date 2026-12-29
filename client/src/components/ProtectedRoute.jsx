@@ -1,13 +1,13 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-export default function ProtectedRoute({ children, role }) {
+export default function ProtectedRoute({ children, roles }) {
   const { user, loading } = useAuth();
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F6F7FB]">
-        <div className="w-10 h-10 border-4 border-[#4F35D6] border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[#F4F7FC]">
+        <div className="w-10 h-10 border-4 border-[#0066FF] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -16,8 +16,18 @@ export default function ProtectedRoute({ children, role }) {
     return <Navigate to="/auth" replace />;
   }
 
-  if (role && user.role !== role) {
-    return <Navigate to={user.role === 'admin' ? '/admin' : '/student'} replace />;
+  const allowed = Array.isArray(roles) ? roles : roles ? [roles] : null;
+  if (allowed && !allowed.includes(user.role)) {
+    if (['admin', 'branch_admin', 'hr_manager', 'accountant'].includes(user.role)) {
+      return <Navigate to="/admin" replace />;
+    }
+    if (['teacher', 'instructor'].includes(user.role)) {
+      return <Navigate to="/teacher" replace />;
+    }
+    if (user.role === 'staff') {
+      return <Navigate to="/staff" replace />;
+    }
+    return <Navigate to="/student" replace />;
   }
 
   return children;

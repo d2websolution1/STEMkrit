@@ -21,7 +21,7 @@ export async function protect(req, res, next) {
 }
 
 export function adminOnly(req, res, next) {
-  if (req.user && req.user.role === 'admin') {
+  if (req.user && ['admin', 'branch_admin', 'hr_manager', 'accountant'].includes(req.user.role)) {
     return next();
   }
   return res.status(403).json({ message: 'Admin access required' });

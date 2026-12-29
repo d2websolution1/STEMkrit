@@ -26,6 +26,7 @@ const NAV_ITEMS = [
   { to: '/student', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/student/courses', label: 'My Courses', icon: BookOpen },
   { to: '/student/live-classes', label: 'GMeet Classes', icon: Video },
+  { to: '/student/attendance', label: 'My Attendance', icon: ClipboardList },
   { to: '/student/assignments', label: 'Assignments', icon: ClipboardList },
   { to: '/student/exams', label: 'Test Series & Exams', icon: FileText },
   { to: '/student/notifications', label: 'Notifications', icon: BellIcon },

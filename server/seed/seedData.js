@@ -25,6 +25,13 @@ import Assignment from '../models/Assignment.js';
 import Coupon from '../models/Coupon.js';
 import Notification from '../models/Notification.js';
 import SiteSettings from '../models/SiteSettings.js';
+import Attendance from '../models/Attendance.js';
+import LeaveRequest from '../models/LeaveRequest.js';
+import PayrollSlip from '../models/PayrollSlip.js';
+import StaffTask from '../models/StaffTask.js';
+import Timetable from '../models/Timetable.js';
+import Transport from '../models/Transport.js';
+import LibraryBook from '../models/LibraryBook.js';
 
 const SAMPLE_VIDEOS = [
   'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
@@ -621,6 +628,7 @@ export async function seedDatabase() {
   await seedCommunityData();
   await seedAdmissionsAndFees();
   await seedExtendedPlatformData();
+  await seedERPAndHRData();
 }
 
 async function seedGMeetAndExams() {
@@ -1192,6 +1200,241 @@ async function seedExtendedPlatformData() {
         type: 'live_class',
         link: '/student/live-classes',
       },
+    ]);
+  }
+}
+
+async function seedERPAndHRData() {
+  const teacherPass = await bcrypt.hash('teacher123', 10);
+  const staffPass = await bcrypt.hash('staff123', 10);
+
+  let teacher = await User.findOne({ email: 'teacher@stemkrit.com' });
+  if (!teacher) {
+    teacher = await User.create({
+      name: 'Amit Sharma',
+      email: 'teacher@stemkrit.com',
+      password: teacherPass,
+      role: 'teacher',
+      employeeId: 'TCH-1001',
+      designation: 'Senior STEAM Teacher',
+      department: 'Robotics & Coding',
+      specialty: 'Robotics, React & Python',
+      phone: '+91 98110 77801',
+      center: 'Noida',
+      basicSalary: 20000,
+      hra: 3000,
+      conveyance: 0,
+      allowances: 2000,
+      leaveBalance: 10,
+    });
+  }
+
+  let staff = await User.findOne({ email: 'staff@stemkrit.com' });
+  if (!staff) {
+    staff = await User.create({
+      name: 'Sneha Verma',
+      email: 'staff@stemkrit.com',
+      password: staffPass,
+      role: 'staff',
+      employeeId: 'STF-2001',
+      designation: 'Lab Assistant & Coordinator',
+      department: 'ATL Operations',
+      phone: '+91 98110 77802',
+      center: 'Noida',
+      basicSalary: 14000,
+      hra: 2000,
+      conveyance: 1000,
+      allowances: 1500,
+      leaveBalance: 12,
+    });
+  }
+
+  if ((await PayrollSlip.countDocuments()) === 0) {
+    await PayrollSlip.insertMany([
+      {
+        slipNumber: 'PAY-202612-1001',
+        employee: teacher._id,
+        employeeName: 'Amit Sharma',
+        employeeEmail: teacher.email,
+        employeeId: 'TCH-1001',
+        designation: 'Teacher',
+        role: 'teacher',
+        center: 'Noida',
+        month: '2026-12',
+        monthLabel: 'December 2026',
+        basicSalary: 20000,
+        hra: 3000,
+        conveyance: 0,
+        allowances: 2000,
+        bonus: 0,
+        leaveDeduction: 500,
+        advanceDeduction: 0,
+        loanDeduction: 0,
+        taxDeduction: 0,
+        grossEarnings: 25000,
+        totalDeductions: 500,
+        netSalary: 24500,
+        paymentMode: 'Bank Transfer',
+        paymentDate: new Date(),
+        status: 'paid',
+      },
+      {
+        slipNumber: 'PAY-202612-2001',
+        employee: staff._id,
+        employeeName: 'Sneha Verma',
+        employeeEmail: staff.email,
+        employeeId: 'STF-2001',
+        designation: 'Lab Assistant & Coordinator',
+        role: 'staff',
+        center: 'Noida',
+        month: '2026-12',
+        monthLabel: 'December 2026',
+        basicSalary: 14000,
+        hra: 2000,
+        conveyance: 1000,
+        allowances: 1500,
+        bonus: 500,
+        leaveDeduction: 0,
+        grossEarnings: 19000,
+        totalDeductions: 0,
+        netSalary: 19000,
+        paymentMode: 'UPI',
+        status: 'approved',
+      },
+    ]);
+  }
+
+  if ((await Attendance.countDocuments()) === 0) {
+    const today = new Date().toISOString().slice(0, 10);
+    const demoStudent = await User.findOne({ email: 'student@stemkrit.com' });
+    await Attendance.insertMany([
+      {
+        user: demoStudent?._id,
+        userName: 'Aarav Sharma',
+        userEmail: 'student@stemkrit.com',
+        role: 'student',
+        subjectType: 'student',
+        center: 'Noida',
+        batch: 'Evening Batch',
+        dateKey: today,
+        status: 'present',
+        checkIn: '09:12 AM',
+        markedByName: 'Amit Sharma',
+      },
+      {
+        user: teacher._id,
+        userName: 'Amit Sharma',
+        userEmail: teacher.email,
+        role: 'teacher',
+        subjectType: 'teacher',
+        center: 'Noida',
+        dateKey: today,
+        status: 'present',
+        checkIn: '09:05 AM',
+        checkOut: '05:00 PM',
+        workingHours: 7.9,
+        method: 'self',
+        markedByName: 'Amit Sharma',
+      },
+      {
+        user: staff._id,
+        userName: 'Sneha Verma',
+        userEmail: staff.email,
+        role: 'staff',
+        subjectType: 'staff',
+        center: 'Noida',
+        dateKey: today,
+        status: 'late',
+        checkIn: '10:08 AM',
+        method: 'self',
+        markedByName: 'Sneha Verma',
+      },
+    ]);
+  }
+
+  if ((await LeaveRequest.countDocuments()) === 0) {
+    await LeaveRequest.insertMany([
+      {
+        user: staff._id,
+        userName: 'Sneha Verma',
+        userEmail: staff.email,
+        role: 'staff',
+        center: 'Noida',
+        leaveType: 'Casual',
+        startDate: new Date(Date.now() + 3 * 86400000),
+        endDate: new Date(Date.now() + 4 * 86400000),
+        days: 2,
+        reason: 'Family function out of town',
+        status: 'pending',
+      },
+      {
+        user: teacher._id,
+        userName: 'Amit Sharma',
+        userEmail: teacher.email,
+        role: 'teacher',
+        center: 'Noida',
+        leaveType: 'Sick',
+        startDate: new Date(Date.now() - 5 * 86400000),
+        endDate: new Date(Date.now() - 5 * 86400000),
+        days: 1,
+        reason: 'Medical checkup',
+        status: 'approved',
+        reviewedBy: 'Admin',
+      },
+    ]);
+  }
+
+  if ((await StaffTask.countDocuments()) === 0) {
+    await StaffTask.insertMany([
+      {
+        title: 'Prepare ATL Lab for Weekend Robotics Workshop',
+        description: 'Check Arduino Uno kits, jumper wires, ultrasonic sensors & charging stations.',
+        assignedTo: staff._id,
+        assignedToName: 'Sneha Verma',
+        center: 'Noida',
+        priority: 'high',
+        status: 'pending',
+      },
+      {
+        title: 'Update Student Admission & Fee Ledger',
+        description: 'Reconcile UPI payments received for December 2026 batch.',
+        assignedTo: staff._id,
+        assignedToName: 'Sneha Verma',
+        center: 'Noida',
+        priority: 'medium',
+        status: 'in_progress',
+      },
+      {
+        title: 'Verify Payroll Bank Details for New Mentors',
+        description: 'Ensure HRA and conveyance allowances are updated before generating slips.',
+        assignedToName: 'All Staff',
+        center: 'Gurugram',
+        priority: 'medium',
+        status: 'completed',
+      },
+    ]);
+  }
+
+  if ((await Timetable.countDocuments()) === 0) {
+    await Timetable.insertMany([
+      { title: 'React JS Hooks Lab', subject: 'Web Development', teacherName: 'Amit Sharma', batch: 'Evening Batch', center: 'Noida', dayOfWeek: 'Mon', startTime: '05:00 PM', endTime: '06:30 PM', room: 'ICT Lab 1' },
+      { title: 'Arduino Autonomous Rover', subject: 'Robotics & IoT', teacherName: 'Er. Rajeshwar Kapoor', batch: 'Weekend Batch', center: 'Noida', dayOfWeek: 'Sat', startTime: '10:00 AM', endTime: '12:00 PM', room: 'ATL Lab 2' },
+      { title: 'Python Data Science Bootcamp', subject: 'Data Science', teacherName: 'Dr. Vikram Mehta', batch: 'Morning Batch', center: 'Gurugram', dayOfWeek: 'Wed', startTime: '11:00 AM', endTime: '12:30 PM', room: 'STEAM Studio' },
+    ]);
+  }
+
+  if ((await Transport.countDocuments()) === 0) {
+    await Transport.insertMany([
+      { vehicleNumber: 'UP-16-ST-2026', routeName: 'Sector 18 → Sector 62 Campus', driverName: 'Ramesh Yadav', driverPhone: '+91 98110 33101', center: 'Noida', capacity: 32, studentsCount: 24, timing: '8:15 AM / 5:00 PM' },
+      { vehicleNumber: 'HR-26-ST-4012', routeName: 'MG Road → DLF Cyber Hub Lab', driverName: 'Sunil Kumar', driverPhone: '+91 98110 33102', center: 'Gurugram', capacity: 28, studentsCount: 19, timing: '8:30 AM / 5:15 PM' },
+    ]);
+  }
+
+  if ((await LibraryBook.countDocuments()) === 0) {
+    await LibraryBook.insertMany([
+      { title: 'Make: Arduino Bots and Gadgets', author: 'Tero Karvinen', isbn: '978-1449389710', category: 'Robotics', center: 'Noida', totalCopies: 15, availableCopies: 12 },
+      { title: 'Hands-On Machine Learning with Scikit-Learn', author: 'Aurélien Géron', isbn: '978-1492032649', category: 'AI & ML', center: 'Gurugram', totalCopies: 10, availableCopies: 8 },
+      { title: 'Full-Stack React & Node.js Guide', author: 'STEMkrit Press', isbn: '978-9300011223', category: 'Web Dev', center: 'Delhi', totalCopies: 20, availableCopies: 18 },
     ]);
   }
 }

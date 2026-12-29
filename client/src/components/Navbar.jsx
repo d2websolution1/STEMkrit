@@ -254,11 +254,19 @@ export default function Navbar() {
           {user ? (
             <div className="hidden sm:flex items-center gap-2">
               <Link
-                to={user.role === 'admin' ? '/admin' : '/student'}
+                to={
+                  ['admin', 'branch_admin', 'hr_manager', 'accountant'].includes(user.role)
+                    ? '/admin'
+                    : ['teacher', 'instructor'].includes(user.role)
+                    ? '/teacher'
+                    : user.role === 'staff'
+                    ? '/staff'
+                    : '/student'
+                }
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#4F35D6] text-white text-xs font-bold hover:bg-[#4128B8] transition shadow-soft"
               >
                 <LayoutDashboard className="w-4 h-4" />
-                {user.role === 'admin' ? 'Admin' : 'Dashboard'}
+                {user.role === 'admin' ? 'Admin' : user.role === 'teacher' ? 'Teacher' : user.role === 'staff' ? 'Staff' : 'Dashboard'}
               </Link>
               <button
                 onClick={() => {

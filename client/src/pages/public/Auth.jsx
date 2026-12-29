@@ -1,8 +1,15 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, GraduationCap } from 'lucide-react';
+import { ShieldCheck, GraduationCap, Briefcase, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Logo from '../../components/Logo';
+
+function getDashboardRoute(role) {
+  if (['admin', 'branch_admin', 'hr_manager', 'accountant'].includes(role)) return '/admin';
+  if (['teacher', 'instructor'].includes(role)) return '/teacher';
+  if (role === 'staff') return '/staff';
+  return '/student';
+}
 
 export default function Auth() {
   const [mode, setMode] = useState('login');
@@ -21,7 +28,7 @@ export default function Auth() {
         mode === 'login'
           ? await login(form.email, form.password)
           : await register(form);
-      navigate(user.role === 'admin' ? '/admin' : '/student');
+      navigate(getDashboardRoute(user.role));
     } catch (err) {
       setError(err.response?.data?.message || 'Authentication failed');
     } finally {
@@ -34,7 +41,7 @@ export default function Auth() {
     setLoading(true);
     try {
       const user = await login(email, password);
-      navigate(user.role === 'admin' ? '/admin' : '/student');
+      navigate(getDashboardRoute(user.role));
     } catch (err) {
       setError(err.response?.data?.message || 'Demo login failed');
     } finally {
@@ -129,25 +136,39 @@ export default function Auth() {
           </button>
         </form>
 
-        {/* Quick Demo Access */}
+        {/* Quick Demo Access (All 4 Authenticated Panels) */}
         <div className="pt-4 border-t border-slate-100 space-y-2.5">
           <div className="text-[11px] font-bold uppercase text-slate-400 text-center">
-            Instant Demo Portals
+            Instant Demo Portals (5-Panel ERP + LMS)
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => quickLogin('student@stemkrit.com', 'student123')}
-              className="p-2.5 rounded-xl border border-brand-200 bg-brand-50/70 hover:bg-brand-50 text-[#4F35D6] text-xs font-bold flex items-center justify-center gap-1.5"
-            >
-              <GraduationCap className="w-4 h-4" /> Demo Student
-            </button>
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => quickLogin('admin@stemkrit.com', 'admin123')}
+              className="p-2.5 rounded-xl border border-blue-200 bg-blue-50/70 hover:bg-blue-50 text-[#0066FF] text-xs font-bold flex items-center justify-center gap-1.5"
+            >
+              <ShieldCheck className="w-4 h-4" /> Super Admin
+            </button>
+            <button
+              type="button"
+              onClick={() => quickLogin('teacher@stemkrit.com', 'teacher123')}
+              className="p-2.5 rounded-xl border border-brand-200 bg-brand-50/70 hover:bg-brand-50 text-[#4F35D6] text-xs font-bold flex items-center justify-center gap-1.5"
+            >
+              <Users className="w-4 h-4" /> Teacher Panel
+            </button>
+            <button
+              type="button"
+              onClick={() => quickLogin('staff@stemkrit.com', 'staff123')}
+              className="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-50 text-emerald-700 text-xs font-bold flex items-center justify-center gap-1.5"
+            >
+              <Briefcase className="w-4 h-4" /> Staff Panel
+            </button>
+            <button
+              type="button"
+              onClick={() => quickLogin('student@stemkrit.com', 'student123')}
               className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[#16163B] text-xs font-bold flex items-center justify-center gap-1.5"
             >
-              <ShieldCheck className="w-4 h-4 text-[#4F35D6]" /> Demo Admin
+              <GraduationCap className="w-4 h-4 text-[#4F35D6]" /> Student LMS
             </button>
           </div>
         </div>
