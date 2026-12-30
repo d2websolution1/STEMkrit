@@ -97,6 +97,32 @@ router.post('/employees', protect, allowRoles(MANAGER_ROLES), async (req, res) =
   }
 });
 
+router.put('/employees/:id', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    const updates = { ...req.body };
+    delete updates.password;
+    ['basicSalary', 'hra', 'conveyance', 'allowances'].forEach((k) => {
+      if (updates[k] !== undefined) updates[k] = Number(updates[k]) || 0;
+    });
+    const emp = await User.findByIdAndUpdate(req.params.id, updates, { new: true }).select('-password');
+    if (!emp) return res.status(404).json({ message: 'Employee not found' });
+    emitDataUpdate(req, 'employees');
+    res.json(emp);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.delete('/employees/:id', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    await User.findByIdAndDelete(req.params.id);
+    emitDataUpdate(req, 'employees');
+    res.json({ message: 'Employee deleted' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 router.put('/employees/:id/salary', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
   try {
     const emp = await User.findByIdAndUpdate(
@@ -157,7 +183,24 @@ router.get('/attendance/my', protect, async (req, res) => {
 
 router.post('/attendance/mark', protect, allowRoles(TEACHER_ROLES), async (req, res) => {
   try {
-    const { userId, userName, userEmail, subjectType = 'student', center = 'Noida', batch = 'General', status = 'present', dateKey = todayKey(), method = 'manual' } = req.body;
+    const {
+      userId,
+      userName,
+      userEmail,
+      subjectType = 'student',
+      center = 'Noida',
+      batch = 'General',
+      status = 'present',
+      dateKey = todayKey(),
+      method = 'manual',
+      checkIn,
+      checkOut = '',
+      notes = '',
+    } = req.body;
+    const defaultCheckIn =
+      status === 'present' || status === 'late'
+        ? new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : '';
     const rec = await Attendance.findOneAndUpdate(
       { userEmail: userEmail || undefined, userName, dateKey, subjectType },
       {
@@ -171,8 +214,10 @@ router.post('/attendance/mark', protect, allowRoles(TEACHER_ROLES), async (req, 
         dateKey,
         status,
         method,
+        notes,
         markedByName: req.user.name,
-        checkIn: status === 'present' || status === 'late' ? new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+        checkIn: checkIn !== undefined && checkIn !== '' ? checkIn : defaultCheckIn,
+        checkOut,
       },
       { new: true, upsert: true }
     );
@@ -265,25 +310,27 @@ router.get('/leaves/my', protect, async (req, res) => {
 
 router.post('/leaves', protect, async (req, res) => {
   try {
+    const isManager = MANAGER_ROLES.includes(req.user.role);
     const start = new Date(req.body.startDate);
     const end = new Date(req.body.endDate);
     const days = Math.max(1, Math.round((end - start) / 86400000) + 1);
     const leave = await LeaveRequest.create({
-      user: req.user._id,
-      userName: req.user.name,
-      userEmail: req.user.email,
-      role: req.user.role,
-      center: req.user.center || 'Noida',
+      user: req.body.user || req.user._id,
+      userName: (isManager && req.body.userName) ? req.body.userName : req.user.name,
+      userEmail: (isManager && req.body.userEmail) ? req.body.userEmail : req.user.email,
+      role: (isManager && req.body.role) ? req.body.role : req.user.role,
+      center: (isManager && req.body.center) ? req.body.center : (req.user.center || 'Noida'),
       leaveType: req.body.leaveType || 'Casual',
       startDate: start,
       endDate: end,
       days,
       reason: req.body.reason,
+      status: (isManager && req.body.status) ? req.body.status : 'pending',
     });
     await Notification.create({
       roleScope: 'admin',
-      title: `Leave Request: ${req.user.name}`,
-      message: `${days} day(s) ${leave.leaveType} leave (${req.user.role})`,
+      title: `Leave Request: ${leave.userName}`,
+      message: `${days} day(s) ${leave.leaveType} leave (${leave.role})`,
       type: 'announcement',
       link: '/admin/leaves',
     });
@@ -296,10 +343,18 @@ router.post('/leaves', protect, async (req, res) => {
 
 router.put('/leaves/:id', protect, async (req, res) => {
   try {
+    const isManager = MANAGER_ROLES.includes(req.user.role);
     const leave = await LeaveRequest.findById(req.params.id);
     if (!leave) return res.status(404).json({ message: 'Leave not found' });
     const start = new Date(req.body.startDate || leave.startDate);
     const end = new Date(req.body.endDate || leave.endDate);
+    if (isManager) {
+      if (req.body.userName) leave.userName = req.body.userName;
+      if (req.body.userEmail) leave.userEmail = req.body.userEmail;
+      if (req.body.role) leave.role = req.body.role;
+      if (req.body.center) leave.center = req.body.center;
+      if (req.body.status) leave.status = req.body.status;
+    }
     leave.leaveType = req.body.leaveType || leave.leaveType;
     leave.startDate = start;
     leave.endDate = end;
@@ -429,6 +484,100 @@ router.post('/payroll/generate', protect, allowRoles(MANAGER_ROLES), async (req,
   }
 });
 
+router.post('/payroll', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    const b = req.body;
+    const basicSalary = Number(b.basicSalary) || 0;
+    const hra = Number(b.hra) || 0;
+    const conveyance = Number(b.conveyance) || 0;
+    const allowances = Number(b.allowances) || 0;
+    const bonus = Number(b.bonus) || 0;
+    const leaveDeduction = Number(b.leaveDeduction) || 0;
+    const advanceDeduction = Number(b.advanceDeduction) || 0;
+    const loanDeduction = Number(b.loanDeduction) || 0;
+    const taxDeduction = Number(b.taxDeduction) || 0;
+    const grossEarnings = basicSalary + hra + conveyance + allowances + bonus;
+    const totalDeductions = leaveDeduction + advanceDeduction + loanDeduction + taxDeduction;
+    const netSalary = Math.max(0, grossEarnings - totalDeductions);
+    const month = b.month || todayKey().slice(0, 7);
+
+    const slip = await PayrollSlip.create({
+      slipNumber: `PAY-${month.replace('-', '')}-${Math.floor(1000 + Math.random() * 9000)}`,
+      employee: b.employee || req.user._id,
+      employeeName: b.employeeName,
+      employeeEmail: b.employeeEmail || '',
+      designation: b.designation || 'Employee',
+      role: b.role || 'staff',
+      center: b.center || 'Noida',
+      month,
+      monthLabel: formatMonthLabel(month),
+      basicSalary,
+      hra,
+      conveyance,
+      allowances,
+      bonus,
+      leaveDeduction,
+      advanceDeduction,
+      loanDeduction,
+      taxDeduction,
+      grossEarnings,
+      totalDeductions,
+      netSalary,
+      paymentMode: b.paymentMode || 'Bank Transfer',
+      status: b.status || 'pending',
+    });
+    emitDataUpdate(req, 'payroll');
+    res.status(201).json(slip);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.put('/payroll/:id', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    const existing = await PayrollSlip.findById(req.params.id);
+    if (!existing) return res.status(404).json({ message: 'Slip not found' });
+    const b = { ...existing.toObject(), ...req.body };
+    const grossEarnings =
+      (Number(b.basicSalary) || 0) +
+      (Number(b.hra) || 0) +
+      (Number(b.conveyance) || 0) +
+      (Number(b.allowances) || 0) +
+      (Number(b.bonus) || 0);
+    const totalDeductions =
+      (Number(b.leaveDeduction) || 0) +
+      (Number(b.advanceDeduction) || 0) +
+      (Number(b.loanDeduction) || 0) +
+      (Number(b.taxDeduction) || 0);
+    const netSalary = Math.max(0, grossEarnings - totalDeductions);
+    const updated = await PayrollSlip.findByIdAndUpdate(
+      req.params.id,
+      {
+        ...req.body,
+        grossEarnings,
+        totalDeductions,
+        netSalary,
+        monthLabel: req.body.month ? formatMonthLabel(req.body.month) : existing.monthLabel,
+      },
+      { new: true }
+    );
+    emitDataUpdate(req, 'payroll');
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.delete('/payroll/:id', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    await PayrollSlip.findByIdAndDelete(req.params.id);
+    emitDataUpdate(req, 'payroll');
+    res.json({ message: 'Payroll slip deleted' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 router.put('/payroll/:id/status', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
   try {
     const updates = { status: req.body.status };
@@ -546,9 +695,21 @@ router.post('/transport', protect, allowRoles(MANAGER_ROLES), async (req, res) =
   }
 });
 
+router.put('/transport/:id', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+  try {
+    const item = await Transport.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!item) return res.status(404).json({ message: 'Vehicle not found' });
+    emitDataUpdate(req, 'transport');
+    res.json(item);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
 router.delete('/transport/:id', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
   try {
     await Transport.findByIdAndDelete(req.params.id);
+    emitDataUpdate(req, 'transport');
     res.json({ message: 'Deleted' });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -574,6 +735,27 @@ router.post('/library', protect, allowRoles([...MANAGER_ROLES, 'staff']), async 
   }
 });
 
+router.put('/library/:id', protect, allowRoles([...MANAGER_ROLES, 'staff']), async (req, res) => {
+  try {
+    const book = await LibraryBook.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!book) return res.status(404).json({ message: 'Book not found' });
+    emitDataUpdate(req, 'library');
+    res.json(book);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.delete('/library/:id', protect, allowRoles([...MANAGER_ROLES, 'staff']), async (req, res) => {
+  try {
+    await LibraryBook.findByIdAndDelete(req.params.id);
+    emitDataUpdate(req, 'library');
+    res.json({ message: 'Book deleted' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 router.post('/library/:id/issue', protect, allowRoles([...MANAGER_ROLES, 'staff']), async (req, res) => {
   try {
     const book = await LibraryBook.findById(req.params.id);
@@ -583,6 +765,7 @@ router.post('/library/:id/issue', protect, allowRoles([...MANAGER_ROLES, 'staff'
     book.issuedRecords.push({ borrowerName: req.body.borrowerName, borrowerEmail: req.body.borrowerEmail || '' });
     book.availableCopies -= 1;
     await book.save();
+    emitDataUpdate(req, 'library');
     res.json(book);
   } catch (err) {
     res.status(400).json({ message: err.message });
