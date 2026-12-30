@@ -34,6 +34,16 @@ function formatMonthLabel(monthStr) {
   return d.toLocaleString('en-US', { month: 'long', year: 'numeric' });
 }
 
+// --- STUDENTS LIST FOR ATTENDANCE ---
+router.get('/students', protect, allowRoles(TEACHER_ROLES), async (req, res) => {
+  try {
+    const students = await User.find({ role: 'student' }).select('name email center phone').sort({ name: 1 });
+    res.json(students);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 // --- EMPLOYEES / STAFF / TEACHERS DIRECTORY ---
 router.get('/employees', protect, allowRoles([...MANAGER_ROLES, 'teacher', 'instructor']), async (req, res) => {
   try {
@@ -173,6 +183,28 @@ router.post('/attendance/mark', protect, allowRoles(TEACHER_ROLES), async (req, 
   }
 });
 
+router.put('/attendance/:id', protect, allowRoles(TEACHER_ROLES), async (req, res) => {
+  try {
+    const rec = await Attendance.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!rec) return res.status(404).json({ message: 'Attendance record not found' });
+    emitDataUpdate(req, 'attendance');
+    res.json(rec);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.delete('/attendance/:id', protect, allowRoles(TEACHER_ROLES), async (req, res) => {
+  try {
+    const deleted = await Attendance.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: 'Attendance record not found' });
+    emitDataUpdate(req, 'attendance');
+    res.json({ message: 'Attendance record deleted' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 router.post('/attendance/punch', protect, async (req, res) => {
   try {
     const { action } = req.body; // 'in' | 'out'
@@ -259,6 +291,36 @@ router.post('/leaves', protect, async (req, res) => {
     res.status(201).json(leave);
   } catch (err) {
     res.status(400).json({ message: err.message });
+  }
+});
+
+router.put('/leaves/:id', protect, async (req, res) => {
+  try {
+    const leave = await LeaveRequest.findById(req.params.id);
+    if (!leave) return res.status(404).json({ message: 'Leave not found' });
+    const start = new Date(req.body.startDate || leave.startDate);
+    const end = new Date(req.body.endDate || leave.endDate);
+    leave.leaveType = req.body.leaveType || leave.leaveType;
+    leave.startDate = start;
+    leave.endDate = end;
+    leave.days = Math.max(1, Math.round((end - start) / 86400000) + 1);
+    leave.reason = req.body.reason || leave.reason;
+    await leave.save();
+    emitDataUpdate(req, 'leaves');
+    res.json(leave);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.delete('/leaves/:id', protect, async (req, res) => {
+  try {
+    const deleted = await LeaveRequest.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: 'Leave not found' });
+    emitDataUpdate(req, 'leaves');
+    res.json({ message: 'Leave request deleted' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 });
 
@@ -444,7 +506,18 @@ router.post('/timetable', protect, allowRoles(TEACHER_ROLES), async (req, res) =
   }
 });
 
-router.delete('/timetable/:id', protect, allowRoles(MANAGER_ROLES), async (req, res) => {
+router.put('/timetable/:id', protect, allowRoles(TEACHER_ROLES), async (req, res) => {
+  try {
+    const item = await Timetable.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!item) return res.status(404).json({ message: 'Timetable entry not found' });
+    emitDataUpdate(req, 'timetable');
+    res.json(item);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.delete('/timetable/:id', protect, allowRoles(TEACHER_ROLES), async (req, res) => {
   try {
     await Timetable.findByIdAndDelete(req.params.id);
     emitDataUpdate(req, 'timetable');

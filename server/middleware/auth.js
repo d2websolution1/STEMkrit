@@ -26,3 +26,13 @@ export function adminOnly(req, res, next) {
   }
   return res.status(403).json({ message: 'Admin access required' });
 }
+
+export function teacherOrAdmin(req, res, next) {
+  if (
+    req.user &&
+    ['admin', 'branch_admin', 'hr_manager', 'accountant', 'teacher', 'instructor'].includes(req.user.role)
+  ) {
+    return next();
+  }
+  return res.status(403).json({ message: 'Teacher or Admin access required' });
+}

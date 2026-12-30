@@ -1,6 +1,6 @@
 import express from 'express';
 import Course from '../models/Course.js';
-import { protect, adminOnly } from '../middleware/auth.js';
+import { protect, teacherOrAdmin } from '../middleware/auth.js';
 import { emitDataUpdate } from '../utils/realtime.js';
 
 const router = express.Router();
@@ -40,7 +40,7 @@ router.get('/:idOrSlug', async (req, res) => {
   }
 });
 
-router.post('/', protect, adminOnly, async (req, res) => {
+router.post('/', protect, teacherOrAdmin, async (req, res) => {
   try {
     const slug =
       req.body.slug ||
@@ -53,7 +53,7 @@ router.post('/', protect, adminOnly, async (req, res) => {
   }
 });
 
-router.put('/:id', protect, adminOnly, async (req, res) => {
+router.put('/:id', protect, teacherOrAdmin, async (req, res) => {
   try {
     const course = await Course.findByIdAndUpdate(req.params.id, req.body, { new: true });
     if (!course) return res.status(404).json({ message: 'Course not found' });
@@ -64,7 +64,7 @@ router.put('/:id', protect, adminOnly, async (req, res) => {
   }
 });
 
-router.post('/:id/lectures', protect, adminOnly, async (req, res) => {
+router.post('/:id/lectures', protect, teacherOrAdmin, async (req, res) => {
   try {
     const { moduleTitle, title, duration, videoUrl, description, isFreePreview } = req.body;
     const course = await Course.findById(req.params.id);
@@ -90,7 +90,7 @@ router.post('/:id/lectures', protect, adminOnly, async (req, res) => {
   }
 });
 
-router.delete('/:id', protect, adminOnly, async (req, res) => {
+router.delete('/:id', protect, teacherOrAdmin, async (req, res) => {
   try {
     const course = await Course.findByIdAndDelete(req.params.id);
     if (!course) return res.status(404).json({ message: 'Course not found' });

@@ -181,7 +181,7 @@ export default function App() {
               <Route path="courses" element={<TeacherCourses />} />
               <Route path="attendance" element={<TeacherAttendance />} />
               <Route path="schedule" element={<TeacherSchedule />} />
-              <Route path="live-classes" element={<StudentLiveClasses />} />
+              <Route path="live-classes" element={<AdminLiveClasses />} />
               <Route path="salary" element={<EmployeeSalaryPage />} />
               <Route path="leaves" element={<EmployeeLeavesPage />} />
             </Route>

@@ -1,7 +1,7 @@
 import express from 'express';
 import LiveClass from '../models/LiveClass.js';
 import Notification from '../models/Notification.js';
-import { protect, adminOnly } from '../middleware/auth.js';
+import { protect, teacherOrAdmin } from '../middleware/auth.js';
 import { emitDataUpdate } from '../utils/realtime.js';
 
 const router = express.Router();
@@ -45,7 +45,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.post('/', protect, adminOnly, async (req, res) => {
+router.post('/', protect, teacherOrAdmin, async (req, res) => {
   try {
     const { title, instructorName, meetLink, scheduledAt, durationMinutes } = req.body;
     if (!title?.trim()) return res.status(400).json({ message: 'Class title is required.' });
@@ -84,7 +84,7 @@ router.post('/', protect, adminOnly, async (req, res) => {
   }
 });
 
-router.put('/:id', protect, adminOnly, async (req, res) => {
+router.put('/:id', protect, teacherOrAdmin, async (req, res) => {
   try {
     const updates = { ...req.body };
     if (updates.meetLink !== undefined) {
@@ -150,7 +150,7 @@ router.post('/:id/chat', protect, async (req, res) => {
   }
 });
 
-router.delete('/:id', protect, adminOnly, async (req, res) => {
+router.delete('/:id', protect, teacherOrAdmin, async (req, res) => {
   try {
     const deleted = await LiveClass.findByIdAndDelete(req.params.id);
     if (!deleted) return res.status(404).json({ message: 'Live class not found' });
